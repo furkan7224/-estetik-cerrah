@@ -171,9 +171,30 @@ def kurulum():
                 'gambling': False, 'unrestrictedWebAccess': False, 'lootBox': False}
         extra = {'messagingAndChat': False, 'userGeneratedContent': False, 'advertising': False, 'parentalControls': False,
                  'ageAssurance': False, 'healthOrWellnessTopics': True, 'gunsOrOtherWeapons': 'NONE'}
-        r = call('PATCH', f"/v1/ageRatingDeclarations/{ad['id']}", {'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': dict(base, **extra)}}, soft=True)
-        if r is None:
-            call('PATCH', f"/v1/ageRatingDeclarations/{ad['id']}", {'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': base}})
+        attrs = dict(base, **extra, socialMedia=False)
+        for _ in range(12):
+            r = S.request('PATCH', BASE + f"/v1/ageRatingDeclarations/{ad['id']}", json={'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': attrs}},
+                          headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
+            if r.status_code < 300:
+                log('Yaş bilgileri:', ', '.join(f'{k}={v}' for k, v in attrs.items() if v not in (False, 'NONE'))); return
+            errs = r.json().get('errors', [])
+            fixed = False
+            for e in errs:
+                ptr = (e.get('source') or {}).get('pointer', '').split('/')[-1]
+                if not ptr:
+                    continue
+                if e.get('code', '').endswith('REQUIRED') and ptr not in attrs:
+                    attrs[ptr] = False; fixed = True
+                elif ptr in attrs:
+                    cur = attrs.pop(ptr)
+                    if isinstance(cur, bool):
+                        attrs[ptr] = 'NONE'
+                    elif e.get('code', '').endswith('REQUIRED'):
+                        attrs[ptr] = False
+                    fixed = True
+            if not fixed:
+                print('HATA', r.status_code, r.text[:800]); raise SystemExit(1)
+        raise SystemExit(1)
 
     def review():
         nm = (os.environ.get('REVIEW_NAME') or '').strip()
