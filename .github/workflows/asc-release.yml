@@ -1,0 +1,50 @@
+name: App Store (API)
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: "kurulum = mağaza sayfasını doldur · gonder = yapıyı bağla ve incelemeye gönder · durum"
+        required: true
+        default: durum
+        type: choice
+        options: [durum, kurulum, gonder, geri_cek, yayinla]
+      surum:
+        description: "Sürüm numarası"
+        required: true
+        default: "1.0.0"
+      ad:
+        description: "İnceleme iletişim: Ad Soyad (kurulum için)"
+        required: false
+        default: ""
+      telefon:
+        description: "İnceleme iletişim: telefon, +90 ile (kurulum için)"
+        required: false
+        default: ""
+      eposta:
+        description: "İnceleme iletişim: e-posta (kurulum için)"
+        required: false
+        default: ""
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyjwt cryptography requests
+      - name: Anahtar
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "${{ secrets.APP_STORE_KEY_P8 }}" > "$RUNNER_TEMP/keys/key.p8"
+      - name: Çalıştır
+        env:
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          APP_STORE_KEY_PATH: ${{ runner.temp }}/keys/key.p8
+          VERSION: ${{ inputs.surum }}
+          REVIEW_NAME: ${{ inputs.ad }}
+          REVIEW_PHONE: ${{ inputs.telefon }}
+          REVIEW_EMAIL: ${{ inputs.eposta }}
+        run: python scripts/asc.py ${{ inputs.islem }}

@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Estetik Cerrah · App Store Connect API
+Kullanım: asc.py durum | kurulum | gonder | geri_cek | yayinla
+Ortam: APP_STORE_KEY_ID, APP_STORE_ISSUER_ID, APP_STORE_KEY_PATH, VERSION, (REVIEW_NAME, REVIEW_PHONE, REVIEW_EMAIL)
+"""
+import os, sys, time, json, hashlib, glob
+import jwt, requests
+
+BUNDLE = 'com.gulergamestudios.estetikcerrah'
+VERSION = os.environ.get('VERSION', '1.0.0')
+PRIVACY_URL = os.environ.get('PRIVACY_URL', 'https://claude.ai/artifact/77waLWQx9ske4yFPcWSATm')
+SUPPORT_URL = os.environ.get('SUPPORT_URL', PRIVACY_URL)
+MARKETING_URL = os.environ.get('MARKETING_URL', 'https://furkan7224.github.io')
+BASE = 'https://api.appstoreconnect.apple.com'
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'durum'
+SHOTS = sorted(glob.glob('magaza-paketi/ekran/appstore-ekran-*.jpg'), key=lambda p: int(p.split('-')[-1].split('.')[0]))
+
+TEXT = {
+    'tr': {
+        'name': 'Estetik Cerrah Simülatörü',
+        'subtitle': 'Klinik kur, ameliyat yap',
+        'promo': 'Bakımsız bir poliklinikten dünyanın en iyi estetik enstitüsüne! Ameliyatları kendi ellerinle yap, kliniğini kur, Glowgram\'da ünlen.',
+        'keywords': 'estetik,cerrah,doktor,hastane,ameliyat,simülasyon,klinik,burun,güzellik,kariyer,hekim,tıp,makyaj',
+        'desc': (
+            "Bakımsız bir poliklinikte asistan doktor olarak başla, dünyanın en iyi estetik enstitüsünde zirveye çık!\n\n"
+            "AMELİYATLARI KENDİN YAP\n"
+            "• Burun estetiği, dudak dolgusu, botoks, saç ekimi, göz kapağı, kepçe kulak, liposuction, meme ve kalça estetiği, boy uzatma.\n"
+            "• Anestezi dozunu ayarla, kesiyi çiz, dokuyu şekillendir, profesyonel dikiş at.\n"
+            "• Sonucu hastanın kendi fotoğrafında gerçekçi önce / sonra olarak gör.\n"
+            "• Kanama, tansiyon düşüşü, elektrik kesintisi: ameliyat sırasında krizleri yönet.\n\n"
+            "HER HASTA FARKLI\n"
+            "• Dünyanın dört bir yanından sağlık turistleri, fenomenler, gizli ünlüler ve acil vakalar.\n"
+            "• Hasta dosyasını incele, fiyatı belirle, gerçekçi olmayan beklentilere hayır de.\n"
+            "• Kontrole dönen hastalar, teşekkür hediyeleri ve bazen davalar.\n\n"
+            "KARİYER VE KENDİ KLİNİĞİN\n"
+            "• Altı kademeli hastane yolculuğu: poliklinikten devlet hastanesine, lüks özel hastanelerden dünya klasına.\n"
+            "• Kendi kliniğini kur: adını ve semtini seç, asistan doktor, hemşire ve resepsiyonist tut, VIP oda kur.\n"
+            "• Şehir liginde rakip cerrahlarla yarış, haftalık hedefleri tamamla. Her hafta yeni bir sezon: düğün, yaz, bayram, sağlık turizmi.\n\n"
+            "LÜKS BİR HAYAT\n"
+            "• Kiralık daireden tarihi yalıya, ikinci el hatchback'ten hiper otomobile. Al, sat, değiştir.\n"
+            "• Çevrendeki tanıdıklarla görüş, sevgili ol, birlikte yemeğe ve tatile git.\n"
+            "• Glowgram'da önce / sonra paylaş, takipçi kazan, viral ol.\n\n"
+            "Kendi doktorunu tasarla, iki farklı arayüz arasından seç: şık Klinik Dergi ya da renkli 3D Oyun.\n\n"
+            "Oyundaki tüm kişiler, hastaneler ve olaylar kurgusaldır. Oyun tıbbi bilgi veya tavsiye sunmaz."),
+    },
+    'en-US': {
+        'name': 'Aesthetic Surgeon Simulator',
+        'subtitle': 'Open a clinic, do surgery',
+        'promo': 'From a run-down clinic to the world\'s best aesthetic institute! Operate with your own hands, open your clinic and go viral.',
+        'keywords': 'plastic,surgeon,doctor,hospital,surgery,simulator,clinic,beauty,makeover,career,medical,nose',
+        'desc': (
+            "Start as an assistant doctor in a run-down clinic and rise to the top of the world's best aesthetic institute!\n\n"
+            "OPERATE YOURSELF\n"
+            "• Nose jobs, lip fillers, botox, hair transplants, eyelids, ear pinning, liposuction, breast and buttock surgery, limb lengthening.\n"
+            "• Dose the anesthesia, draw the incision, shape the tissue and stitch like a pro.\n"
+            "• See realistic before / after results on the patient's own photo.\n"
+            "• Handle bleeding, blood pressure drops and power cuts mid-surgery.\n\n"
+            "EVERY PATIENT IS DIFFERENT\n"
+            "• Health tourists, influencers, secret celebrities and emergencies.\n"
+            "• Review the file, set your price, say no to unrealistic wishes.\n\n"
+            "CAREER AND YOUR OWN CLINIC\n"
+            "• Six hospital tiers, from a shabby clinic to world class.\n"
+            "• Open your own clinic: pick its name and district, hire staff, build a VIP room.\n"
+            "• Compete with rival surgeons in a weekly city league and seasonal events.\n\n"
+            "A LUXURY LIFE\n"
+            "• Buy, sell and trade homes and cars, date, travel and share on Glowgram.\n\n"
+            "All people, hospitals and events are fictional. The game does not provide medical advice.\n"
+            "The game is currently in Turkish."),
+    },
+}
+
+
+def token():
+    key = open(os.environ['APP_STORE_KEY_PATH']).read()
+    now = int(time.time())
+    return jwt.encode({'iss': os.environ['APP_STORE_ISSUER_ID'], 'iat': now, 'exp': now + 1100, 'aud': 'appstoreconnect-v1'},
+                      key, algorithm='ES256', headers={'kid': os.environ['APP_STORE_KEY_ID'], 'typ': 'JWT'})
+
+
+S = requests.Session()
+
+
+def call(method, path, body=None, ok=(200, 201, 204), soft=False):
+    url = path if path.startswith('http') else BASE + path
+    r = S.request(method, url, json=body, headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
+    if r.status_code not in ok:
+        print('HATA', method, path, r.status_code, r.text[:1200])
+        if soft:
+            return None
+        raise SystemExit(1)
+    return r.json() if r.text else {}
+
+
+def log(*a):
+    print('•', *a, flush=True)
+
+
+def app_id():
+    r = call('GET', f'/v1/apps?filter[bundleId]={BUNDLE}')
+    if not r['data']:
+        raise SystemExit(f'App Store Connect\'te {BUNDLE} paket kimlikli uygulama yok. Önce uygulamayı oluştur (APP-STORE-REHBERI.md 2. adım).')
+    return r['data'][0]['id']
+
+
+def version(aid):
+    r = call('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=10')
+    for v in r['data']:
+        if v['attributes']['versionString'] == VERSION:
+            return v
+    for v in r['data']:
+        if v['attributes']['appStoreState'] in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'):
+            return call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {'type': 'appStoreVersions', 'id': v['id'], 'attributes': {'versionString': VERSION}}})['data']
+    return call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSION, 'releaseType': 'MANUAL'},
+                                                         'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']
+
+
+def step(name, fn):
+    try:
+        fn(); log('TAMAM:', name)
+    except SystemExit:
+        log('ELLE YAPILACAK:', name, '(yukarıdaki HATA satırına bak)')
+    except Exception as e:
+        log('ELLE YAPILACAK:', name, str(e)[:300])
+
+
+def kurulum():
+    aid = app_id(); log('Uygulama', aid)
+    v = version(aid); vid = v['id']; log('Sürüm', VERSION, v['attributes']['appStoreState'])
+    infos = call('GET', f'/v1/apps/{aid}/appInfos')['data']
+    info = [i for i in infos if i['attributes'].get('appStoreState') != 'READY_FOR_SALE'] or infos
+    iid = info[0]['id']
+
+    def app_attrs():
+        call('PATCH', f'/v1/apps/{aid}', {'data': {'type': 'apps', 'id': aid, 'attributes': {'primaryLocale': 'tr', 'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}})
+
+    def categories():
+        call('PATCH', f'/v1/appInfos/{iid}', {'data': {'type': 'appInfos', 'id': iid, 'relationships': {
+            'primaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
+            'primarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_SIMULATION'}},
+            'primarySubcategoryTwo': {'data': {'type': 'appCategories', 'id': 'GAMES_ROLE_PLAYING'}}}}})
+
+    def info_locs():
+        have = {l['attributes']['locale']: l for l in call('GET', f'/v1/appInfos/{iid}/appInfoLocalizations')['data']}
+        for loc, t in TEXT.items():
+            attrs = {'name': t['name'], 'subtitle': t['subtitle'], 'privacyPolicyUrl': PRIVACY_URL}
+            if loc in have:
+                call('PATCH', f"/v1/appInfoLocalizations/{have[loc]['id']}", {'data': {'type': 'appInfoLocalizations', 'id': have[loc]['id'], 'attributes': attrs}})
+            else:
+                call('POST', '/v1/appInfoLocalizations', {'data': {'type': 'appInfoLocalizations', 'attributes': dict(attrs, locale=loc),
+                     'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': iid}}}}})
+
+    def ver_locs():
+        have = {l['attributes']['locale']: l for l in call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']}
+        for loc, t in TEXT.items():
+            attrs = {'description': t['desc'], 'keywords': t['keywords'], 'promotionalText': t['promo'], 'supportUrl': SUPPORT_URL, 'marketingUrl': MARKETING_URL}
+            if loc in have:
+                call('PATCH', f"/v1/appStoreVersionLocalizations/{have[loc]['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': have[loc]['id'], 'attributes': attrs}})
+            else:
+                call('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(attrs, locale=loc),
+                     'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+
+    def copyright_():
+        call('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'copyright': '2026 Guler Game Studios', 'releaseType': 'MANUAL'}}})
+
+    def age():
+        ad = call('GET', f'/v1/appInfos/{iid}/ageRatingDeclaration')['data']
+        base = {'alcoholTobaccoOrDrugUseOrReferences': 'INFREQUENT_OR_MILD', 'contests': 'NONE', 'gamblingSimulated': 'NONE',
+                'horrorOrFearThemes': 'NONE', 'matureOrSuggestiveThemes': 'INFREQUENT_OR_MILD', 'medicalOrTreatmentInformation': 'INFREQUENT_OR_MILD',
+                'profanityOrCrudeHumor': 'NONE', 'sexualContentGraphicAndNudity': 'NONE', 'sexualContentOrNudity': 'NONE',
+                'violenceCartoonOrFantasy': 'NONE', 'violenceRealistic': 'NONE', 'violenceRealisticProlongedGraphicOrSadistic': 'NONE',
+                'gambling': False, 'unrestrictedWebAccess': False, 'lootBox': False}
+        extra = {'messagingAndChat': False, 'userGeneratedContent': False, 'advertising': False, 'parentalControls': False,
+                 'ageAssurance': False, 'healthOrWellnessTopics': True, 'gunsOrOtherWeapons': 'NONE'}
+        r = call('PATCH', f"/v1/ageRatingDeclarations/{ad['id']}", {'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': dict(base, **extra)}}, soft=True)
+        if r is None:
+            call('PATCH', f"/v1/ageRatingDeclarations/{ad['id']}", {'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': base}})
+
+    def review():
+        nm = (os.environ.get('REVIEW_NAME') or '').strip()
+        if not nm:
+            raise Exception('İnceleme iletişim bilgisi girilmedi (ad / telefon / e-posta)')
+        first, _, last = nm.partition(' ')
+        attrs = {'contactFirstName': first, 'contactLastName': last or first, 'contactPhone': os.environ.get('REVIEW_PHONE', ''),
+                 'contactEmail': os.environ.get('REVIEW_EMAIL', ''), 'demoAccountRequired': False,
+                 'notes': ('Offline single-player simulation game. No account, no ads, no purchases, no data collection. '
+                           'All patients, people and the in-game social network "Glowgram" are fictional; "share" actions stay inside the game. '
+                           'The game is in Turkish: tap "YENİ KARİYER" (New career), then "MUAYENEYE AL" (Take patient) to play.')}
+        ex = call('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail', ok=(200, 404))
+        if ex.get('data'):
+            call('PATCH', f"/v1/appStoreReviewDetails/{ex['data']['id']}", {'data': {'type': 'appStoreReviewDetails', 'id': ex['data']['id'], 'attributes': attrs}})
+        else:
+            call('POST', '/v1/appStoreReviewDetails', {'data': {'type': 'appStoreReviewDetails', 'attributes': attrs,
+                 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+
+    def price():
+        pts = call('GET', f'/v1/apps/{aid}/appPricePoints?filter[territory]=TUR&limit=200')['data']
+        free = [p for p in pts if float(p['attributes'].get('customerPrice') or 0) == 0]
+        if not free:
+            raise Exception('Ücretsiz fiyat noktası bulunamadı')
+        call('POST', '/v1/appPriceSchedules', {'data': {'type': 'appPriceSchedules', 'relationships': {
+            'app': {'data': {'type': 'apps', 'id': aid}}, 'baseTerritory': {'data': {'type': 'territories', 'id': 'TUR'}},
+            'manualPrices': {'data': [{'type': 'appPrices', 'id': '${p1}'}]}}},
+            'included': [{'type': 'appPrices', 'id': '${p1}', 'attributes': {'startDate': None},
+                          'relationships': {'appPricePoint': {'data': {'type': 'appPricePoints', 'id': free[0]['id']}}}}]}, ok=(200, 201, 409))
+
+    def availability():
+        ex = call('GET', f'/v1/apps/{aid}/appAvailabilityV2', ok=(200, 404))
+        if ex.get('data'):
+            log('Satış ülkeleri zaten ayarlı'); return
+        terr = []; url = '/v1/territories?limit=200'
+        while url:
+            r = call('GET', url); terr += [t['id'] for t in r['data']]
+            nxt = r.get('links', {}).get('next'); url = nxt.replace(BASE, '') if nxt else None
+        inc = [{'type': 'territoryAvailabilities', 'id': f'${{t{i}}}', 'attributes': {'available': True},
+                'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for i, t in enumerate(terr)]
+        call('POST', '/v2/appAvailabilities', {'data': {'type': 'appAvailabilities', 'attributes': {'availableInNewTerritories': True},
+             'relationships': {'app': {'data': {'type': 'apps', 'id': aid}},
+                               'territoryAvailabilities': {'data': [{'type': 'territoryAvailabilities', 'id': x['id']} for x in inc]}}},
+             'included': inc}, ok=(200, 201, 409))
+        log('Satış ülkeleri:', len(terr))
+
+    def screenshots():
+        if not SHOTS:
+            raise Exception('Ekran görüntüsü yok')
+        locs = call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']
+        for l in locs:
+            sets = call('GET', f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")['data']
+            st = [x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67']
+            if st:
+                sid = st[0]['id']
+                for old in call('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots')['data']:
+                    call('DELETE', f"/v1/appScreenshots/{old['id']}")
+            else:
+                sid = call('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'},
+                           'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id']}}}}})['data']['id']
+            for path in SHOTS:
+                data = open(path, 'rb').read()
+                r = call('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(data)},
+                         'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})['data']
+                for op in r['attributes']['uploadOperations']:
+                    q = requests.request(op['method'], op['url'], data=data[op['offset']:op['offset'] + op['length']],
+                                         headers={h['name']: h['value'] for h in op['requestHeaders']})
+                    if q.status_code >= 300:
+                        raise Exception(f'Yükleme hatası {q.status_code}')
+                call('PATCH', f"/v1/appScreenshots/{r['id']}", {'data': {'type': 'appScreenshots', 'id': r['id'],
+                     'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+            log('Ekran görüntüleri yüklendi:', l['attributes']['locale'], len(SHOTS))
+
+    for n, f in [('Telif ve içerik hakları', app_attrs), ('Kategori: Oyun > Simülasyon', categories), ('Ad, alt başlık, gizlilik URL', info_locs),
+                 ('Açıklama, anahtar kelimeler', ver_locs), ('Telif satırı', copyright_), ('Yaş derecelendirmesi', age),
+                 ('İnceleme iletişim bilgisi', review), ('Fiyat: Ücretsiz', price), ('Satış ülkeleri', availability), ('Ekran görüntüleri', screenshots)]:
+        step(n, f)
+    log('Kurulum bitti. "Uygulama Gizliliği" bölümünü App Store Connect\'te elle doldur: "Veri toplamıyoruz".')
+
+
+def build(aid):
+    for _ in range(120):
+        r = call('GET', f'/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=5')['data']
+        ok = [b for b in r if b['attributes']['processingState'] == 'VALID']
+        if ok:
+            b = ok[0]
+            if b['attributes'].get('usesNonExemptEncryption') is None:
+                call('PATCH', f"/v1/builds/{b['id']}", {'data': {'type': 'builds', 'id': b['id'], 'attributes': {'usesNonExemptEncryption': False}}})
+            log('Yapı hazır:', b['attributes']['version']); return b
+        log('Yapı bekleniyor...', [(b['attributes']['version'], b['attributes']['processingState']) for b in r])
+        time.sleep(30)
+    raise SystemExit('Yapı bulunamadı: önce "iOS → TestFlight" iş akışını çalıştır.')
+
+
+def gonder():
+    aid = app_id(); b = build(aid); v = version(aid)
+    call('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
+    log('Yapı sürüme bağlandı')
+    subs = call('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5')['data']
+    sid = subs[0]['id'] if subs else call('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+                                           'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']['id']
+    items = call('GET', f'/v1/reviewSubmissions/{sid}/items')['data']
+    if not any(i.get('relationships', {}).get('appStoreVersion', {}).get('data') for i in items):
+        call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
+            'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
+            'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
+    call('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
+    log('GÖNDERİLDİ: sürüm', VERSION, 'Apple incelemesinde')
+    durum()
+
+
+def durum():
+    aid = app_id(); log('Uygulama', aid)
+    for v in call('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
+        log('Sürüm', v['attributes']['versionString'], v['attributes']['appStoreState'])
+    for b in call('GET', f'/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=5')['data']:
+        log('Yapı', b['attributes']['version'], b['attributes']['processingState'])
+    for s in call('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=5')['data']:
+        log('İnceleme', s['attributes'].get('state'), s['attributes'].get('submittedDate'))
+
+
+def geri_cek():
+    aid = app_id()
+    for x in call('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10')['data']:
+        if x['attributes'].get('state') in ('WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'):
+            call('PATCH', f"/v1/reviewSubmissions/{x['id']}", {'data': {'type': 'reviewSubmissions', 'id': x['id'], 'attributes': {'canceled': True}}})
+            log('Geri çekildi', x['id'])
+    durum()
+
+
+def yayinla():
+    aid = app_id(); v = version(aid)
+    if v['attributes']['appStoreState'] != 'PENDING_DEVELOPER_RELEASE':
+        raise SystemExit('Yayına hazır değil: ' + v['attributes']['appStoreState'])
+    call('POST', '/v1/appStoreVersionReleaseRequests', {'data': {'type': 'appStoreVersionReleaseRequests',
+         'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
+    log('YAYINLANDI')
+
+
+{'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
