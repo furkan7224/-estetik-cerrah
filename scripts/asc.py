@@ -400,7 +400,7 @@ def yas():
     for inf in infos:
         ad = call('GET', f"/v1/appInfos/{inf['id']}/ageRatingDeclaration")['data']
         a = ad['attributes']; log('YAS_ONCE', json.dumps(a, ensure_ascii=False))
-        nul = {k: False for k, v in a.items() if v is None}
+        nul = {k: ('INFREQUENT_OR_MILD' if k == 'datingAndRelationships' else False) for k, v in a.items() if v is None and k in ('datingAndRelationships', 'sharedLocation')}
         if not nul:
             log('Boş alan yok'); continue
         attrs = dict(nul)
@@ -412,7 +412,9 @@ def yas():
             fixed = False
             for e in r.json().get('errors', []):
                 ptr = (e.get('source') or {}).get('pointer', '').split('/')[-1]
-                if ptr in attrs and isinstance(attrs[ptr], bool):
+                if ptr in attrs and attrs[ptr] == 'INFREQUENT_OR_MILD':
+                    attrs[ptr] = True; fixed = True
+                elif ptr in attrs and isinstance(attrs[ptr], bool):
                     attrs[ptr] = 'NONE'; fixed = True
                 elif ptr in attrs:
                     attrs.pop(ptr); fixed = True
