@@ -395,4 +395,29 @@ def yapi():
     durum()
 
 
-{'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+def yas():
+    aid = app_id(); infos = call('GET', f'/v1/apps/{aid}/appInfos')['data']
+    for inf in infos:
+        ad = call('GET', f"/v1/appInfos/{inf['id']}/ageRatingDeclaration")['data']
+        a = ad['attributes']; log('YAS_ONCE', json.dumps(a, ensure_ascii=False))
+        nul = {k: False for k, v in a.items() if v is None}
+        if not nul:
+            log('Boş alan yok'); continue
+        attrs = dict(nul)
+        for _ in range(12):
+            r = S.request('PATCH', BASE + f"/v1/ageRatingDeclarations/{ad['id']}", json={'data': {'type': 'ageRatingDeclarations', 'id': ad['id'], 'attributes': attrs}},
+                          headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
+            if r.status_code < 300:
+                log('YAS_SONRA', json.dumps(r.json()['data']['attributes'], ensure_ascii=False)); break
+            fixed = False
+            for e in r.json().get('errors', []):
+                ptr = (e.get('source') or {}).get('pointer', '').split('/')[-1]
+                if ptr in attrs and isinstance(attrs[ptr], bool):
+                    attrs[ptr] = 'NONE'; fixed = True
+                elif ptr in attrs:
+                    attrs.pop(ptr); fixed = True
+            if not fixed:
+                print('HATA', r.text[:800]); break
+
+
+{'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()

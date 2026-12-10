@@ -5,9 +5,9 @@ on:
       islem:
         description: "kurulum = mağaza sayfasını doldur · gonder = yapıyı bağla ve incelemeye gönder · durum"
         required: true
-        default: yapi
+        default: yas
         type: choice
-        options: [yapi, testflight, durum, notlar, kurulum, gonder, geri_cek, yayinla]
+        options: [yas, yapi, testflight, durum, notlar, kurulum, gonder, geri_cek, yayinla]
       surum:
         description: "Sürüm numarası"
         required: true
