@@ -388,4 +388,11 @@ def testflight():
     log('TestFlight hazır: iPhone\'da TestFlight uygulamasını aç, Estetik Cerrah görünecek (davet e-postası da gelir).')
 
 
-{'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+def yapi():
+    aid = app_id(); b = build(aid); v = version(aid)
+    call('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
+    log('Sürüme bağlanan yapı:', b['attributes']['version'])
+    durum()
+
+
+{'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
