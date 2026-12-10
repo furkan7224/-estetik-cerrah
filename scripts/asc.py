@@ -333,4 +333,31 @@ def yayinla():
     log('YAYINLANDI')
 
 
-{'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+NOTES = """Estetik Cerrah Simülatörü (Aesthetic Surgeon Simulator) - App Review information
+
+1. Typical flow: launch the app, create a doctor, take a patient, perform the surgery mini-games, view the before/after result, then visit the life/clinic screens. The app has no account registration or login, no user-generated content and no paid content.
+
+2. Purpose and audience: an offline single-player casual simulation game for teens and adults (12+). The player starts as a junior aesthetic surgeon, performs stylized cosmetic procedures through simple touch mini-games, grows a hospital career, opens a clinic and manages a virtual lifestyle. It is purely entertainment; all patients, people and places are fictional and the game does not provide medical information or advice.
+
+3. Instructions: no login or setup is required. Launch the app, tap "YENİ KARİYER" (New career), customize the doctor and tap "Başla". On the hospital screen tap "MUAYENEYE AL" (Take patient), choose a price and accept, then complete the surgery stages by following the on-screen hints. The bottom bar opens Life (home, car, activities, dating), Career, the clinic and the in-game social feed "Glowgram". The interface is in Turkish.
+
+4. External services: none. The app runs fully offline and makes no network requests; it uses no analytics, advertising, authentication, payment or AI services at runtime. All game data is stored locally on the device. The character and scene artwork was created in advance with an AI image generation tool (Google Gemini) and is bundled inside the app as static images.
+
+5. Regional differences: none. The app functions identically in all regions where it is available. It is not distributed in China mainland.
+
+6. Regulated industry: not applicable. The app is a fictional game; it does not offer medical, health or any regulated services and contains no protected third-party material.
+
+7. In-App Purchases: none. The app is completely free with no in-app purchases or subscriptions."""
+
+
+def notlar():
+    aid = app_id(); v = version(aid)
+    ex = call('GET', f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(200, 404))
+    if not ex.get('data'):
+        raise SystemExit('İnceleme bilgisi yok; önce kurulum çalıştır')
+    call('PATCH', f"/v1/appStoreReviewDetails/{ex['data']['id']}", {'data': {'type': 'appStoreReviewDetails', 'id': ex['data']['id'], 'attributes': {'notes': NOTES}}})
+    log('İnceleme notları güncellendi:', len(NOTES), 'karakter')
+    durum()
+
+
+{'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
