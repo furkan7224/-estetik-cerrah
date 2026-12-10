@@ -360,4 +360,32 @@ def notlar():
     durum()
 
 
-{'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+def testflight():
+    aid = app_id()
+    for b in call('GET', f'/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=3')['data']:
+        if b['attributes'].get('usesNonExemptEncryption') is None:
+            call('PATCH', f"/v1/builds/{b['id']}", {'data': {'type': 'builds', 'id': b['id'], 'attributes': {'usesNonExemptEncryption': False}}}, soft=True)
+        log('Yapı', b['attributes']['version'], b['attributes']['processingState'])
+    groups = call('GET', f'/v1/apps/{aid}/betaGroups?limit=20')['data']
+    g = [x for x in groups if x['attributes'].get('isInternalGroup')]
+    if g:
+        gid = g[0]['id']; log('İç test grubu var:', g[0]['attributes']['name'])
+        if not g[0]['attributes'].get('hasAccessToAllBuilds'):
+            call('PATCH', f'/v1/betaGroups/{gid}', {'data': {'type': 'betaGroups', 'id': gid, 'attributes': {'hasAccessToAllBuilds': True}}}, soft=True)
+    else:
+        gid = call('POST', '/v1/betaGroups', {'data': {'type': 'betaGroups', 'attributes': {'name': 'Ekip', 'isInternalGroup': True, 'hasAccessToAllBuilds': True},
+                   'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']['id']
+        log('İç test grubu oluşturuldu: Ekip')
+    users = call('GET', '/v1/users?limit=50')['data']
+    have = {t['attributes'].get('email', '').lower() for t in call('GET', f'/v1/betaGroups/{gid}/betaTesters?limit=200')['data']}
+    for u in users:
+        em = u['attributes']['username']
+        if em.lower() in have:
+            log('Zaten test kullanıcısı:', em); continue
+        r = call('POST', '/v1/betaTesters', {'data': {'type': 'betaTesters', 'attributes': {'email': em, 'firstName': u['attributes'].get('firstName', ''), 'lastName': u['attributes'].get('lastName', '')},
+                 'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': gid}]}}}}, ok=(200, 201, 409), soft=True)
+        log('Test kullanıcısı eklendi:' if r is not None else 'Eklenemedi:', em)
+    log('TestFlight hazır: iPhone\'da TestFlight uygulamasını aç, Estetik Cerrah görünecek (davet e-postası da gelir).')
+
+
+{'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
