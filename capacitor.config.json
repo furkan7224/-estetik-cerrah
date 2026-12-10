@@ -2,6 +2,5 @@
   "appId": "com.gulergamestudios.estetikcerrah",
   "appName": "Estetik Cerrah",
   "webDir": "www",
-  "backgroundColor": "#0d3439",
-  "ios": { "contentInset": "never", "scrollEnabled": false }
+  "backgroundColor": "#0d3439"
 }
