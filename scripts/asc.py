@@ -288,8 +288,21 @@ def build(aid):
     raise SystemExit('Yapı bulunamadı: önce "iOS → TestFlight" iş akışını çalıştır.')
 
 
+WHATS_NEW = {'tr': 'Glowgram paylaşım ekranında açıklama seçerken oluşan ekran titremesi giderildi. Performans ve kararlılık iyileştirmeleri.',
+             'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'}
+
+
+def yenilikler(vid):
+    for l in call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
+        t = WHATS_NEW.get(l['attributes']['locale'], WHATS_NEW['en-US'])
+        call('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': {'whatsNew': t}}}, soft=True)
+        log('Yenilikler yazıldı:', l['attributes']['locale'])
+
+
 def gonder():
     aid = app_id(); b = build(aid); v = version(aid)
+    if VERSION != '1.0.0':
+        yenilikler(v['id'])
     call('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
     log('Yapı sürüme bağlandı')
     subs = call('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5')['data']
