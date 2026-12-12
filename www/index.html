@@ -1123,8 +1123,8 @@ function publishPost(po){const G=gramInit();if(G.tpDay!==S.day){G.tpDay=S.day;G.
 async function composePost(po){
  const caps=po.caps||['Yeni bir gün, yeni bir dokunuş ✨','Doğallık her şeydir 🩺','Bugün ameliyathanedeyiz 💪'];let ci=0,tags=true;
  const G=gramInit();let loc=true;
- const go=await new Promise(res=>{const draw=()=>{const reach=Math.round((G.followers*(.35+(po.q||.6)*.5)*(tags?1.25:1)*(loc?1.08:1))/10)*10;
-  modalEl.innerHTML=`<div class="mbg"><div class="igc igs"><div class="igc-top"><button data-x="0" aria-label="Kapat">${svi('x',22)}</button><b>Glowgram'da paylaş</b><span style="width:22px"></span></div>
+ const go=await new Promise(res=>{const draw=()=>{{const _o=modalEl.querySelector('.mbg>*'),_st=_o?_o.scrollTop:0;queueMicrotask(()=>{const _n=modalEl.querySelector('.mbg>*');if(_n)_n.scrollTop=_st})}const reach=Math.round((G.followers*(.35+(po.q||.6)*.5)*(tags?1.25:1)*(loc?1.08:1))/10)*10;
+  modalEl.innerHTML=`<div class="mbg${modalEl.querySelector('.mbg')?' noanim':''}"><div class="igc igs"><div class="igc-top"><button data-x="0" aria-label="Kapat">${svi('x',22)}</button><b>Glowgram'da paylaş</b><span style="width:22px"></span></div>
   <div class="igs-media">${postMedia(po)}</div>
   <div class="igs-q">1 · Açıklamanı seç</div>
   <div class="igs-caps">${caps.map((c,i)=>`<button class="${i===ci?'sel':''}" data-c="${i}"><i>${i===ci?svi('chk',14):''}</i><span>${esc(c)}</span></button>`).join('')}</div>
@@ -2027,8 +2027,8 @@ const STIER={lux:{n:'Lüks semt',rent:2.2,dem:.85,pr:1.25,r:.2,d:'Kira yüksek, 
 function semtList(){return SEMT[S.city]||(S.country==='tr'?[[S.city+' Merkez','lux'],['Yeni yerleşim bölgesi','mid'],['Eski çarşı','ucuz']]:[['Lüks alışveriş bölgesi','lux'],['Şehir merkezi','mid'],['Banliyö','ucuz']])}
 const semtT=C=>STIER[(C&&C.st)||'mid'];
 function clinicForm({name,semt,title,btn,cost}){let nm=name,se=semt;const L=semtList();if(!se)se=L.find(x=>x[1]==='mid')[0];
- return new Promise(res=>{const draw=()=>{const cur=L.find(x=>x[0]===se)||L[0],T=STIER[cur[1]];
-  modalEl.innerHTML=`<div class="mbg"><div class="mbox cf" role="dialog"><div class="ribbon gold">${title}</div>
+ return new Promise(res=>{const draw=()=>{{const _o=modalEl.querySelector('.mbg>*'),_st=_o?_o.scrollTop:0;queueMicrotask(()=>{const _n=modalEl.querySelector('.mbg>*');if(_n)_n.scrollTop=_st})}const cur=L.find(x=>x[0]===se)||L[0],T=STIER[cur[1]];
+  modalEl.innerHTML=`<div class="mbg${modalEl.querySelector('.mbg')?' noanim':''}"><div class="mbox cf" role="dialog"><div class="ribbon gold">${title}</div>
   <label class="cf-l">Kliniğin adı</label><input class="cf-i" id="cfn" maxlength="28" value="${esc(nm)}" placeholder="Örn. Güler Estetik">
   <div class="cf-sg">${[nm.split(' ')[0]+' Estetik','Clinic '+shortName().split(' ').slice(-1)[0],'Atelier '+shortName().split(' ').slice(-1)[0],'Lumière Estetik','Nova Klinik'].filter((v,i,a)=>v.trim()&&a.indexOf(v)===i).slice(0,4).map(v=>`<button data-sg="${esc(v)}">${esc(v)}</button>`).join('')}</div>
   <label class="cf-l">Semt · ${esc(S.city)}</label><div class="cf-s">${L.map(([n,t])=>`<button class="${n===se?'on':''} t-${t}" data-se="${esc(n)}"><b>${esc(n)}</b><span>${STIER[t].n}</span></button>`).join('')}</div>
@@ -3114,6 +3114,7 @@ body[data-ui="oyun"] .lsell b{color:#1d8a6a}
 #toast{top:calc(14px + env(safe-area-inset-top))!important}
 button,[data-go],[onclick],.lcard,.apc,.tile2{cursor:pointer;touch-action:manipulation}
 #errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3122e;color:#fff;font:12px/1.4 -apple-system,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto}
+.mbg.noanim,.mbg.noanim>*{animation:none!important}
 </style>
 </body>
 </html>
