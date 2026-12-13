@@ -448,6 +448,27 @@ def urun_gonder_ekle(aid):
                 log('Abonelik incelemeye eklendi' if r else 'Abonelik eklenemedi', x['attributes']['productId'])
 
 
+def abonelik_kontrol():
+    aid = app_id()
+    for g in call('GET', f'/v1/apps/{aid}/subscriptionGroups?limit=50')['data']:
+        log('GRUP', g['attributes'])
+        for l in call('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptionGroupLocalizations")['data']:
+            log('  GRUP DİL', l['attributes'])
+        for x in call('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")['data']:
+            sid = x['id']; log('ABONELİK', json.dumps(x['attributes'], ensure_ascii=False))
+            for l in call('GET', f'/v1/subscriptions/{sid}/subscriptionLocalizations')['data']:
+                log('  DİL', json.dumps(l['attributes'], ensure_ascii=False))
+            pr = call('GET', f'/v1/subscriptions/{sid}/prices?limit=200&include=territory')
+            log('  FİYAT SAYISI', len(pr['data']), 'TUR var mı:', any((y.get('relationships', {}).get('territory', {}).get('data') or {}).get('id') == 'TUR' for y in pr['data']))
+            av = call('GET', f'/v1/subscriptions/{sid}/subscriptionAvailability?include=availableTerritories', soft=True, ok=(200,))
+            log('  SATIŞ', json.dumps(av['data']['attributes']) if av and av.get('data') else 'YOK')
+            sh = call('GET', f'/v1/subscriptions/{sid}/appStoreReviewScreenshot', soft=True, ok=(200,))
+            log('  GÖRSEL', json.dumps(sh['data']['attributes'].get('assetDeliveryState'), ensure_ascii=False) if sh and sh.get('data') else 'YOK')
+            for rel in ('introductoryOffers', 'promotionalOffers'):
+                r = call('GET', f'/v1/subscriptions/{sid}/{rel}', soft=True, ok=(200,))
+                log('  ', rel, len(r['data']) if r else '?')
+
+
 def build(aid):
     for _ in range(120):
         r = call('GET', f'/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=5')['data']
@@ -621,4 +642,4 @@ def yas():
                 print('HATA', r.text[:800]); break
 
 
-{'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+{'abonelik_kontrol': abonelik_kontrol, 'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
