@@ -274,6 +274,180 @@ def kurulum():
     log('Kurulum bitti. "Uygulama Gizliliği" bölümünü App Store Connect\'te elle doldur: "Veri toplamıyoruz".')
 
 
+# ================= UYGULAMA İÇİ SATIN ALMALAR =================
+IAPS = [
+    {'key': 'noads', 'pid': BUNDLE + '.reklamsiz', 'type': 'NON_CONSUMABLE', 'ref': 'Reklamsiz Paket', 'price': '99.99', 'shot': 'iap_noads.jpg',
+     'tr': ('Reklamsız Paket', 'Reklamlar kalkar + 300.000 oyun parası hediye'), 'en-US': ('No Ads Pack', 'Removes ads + 300,000 game coins bonus')},
+    {'key': 'pass', 'pid': BUNDLE + '.pasaport', 'type': 'NON_CONSUMABLE', 'ref': 'Premium Pasaport', 'price': '299.99', 'shot': 'iap_pass.jpg',
+     'tr': ('Premium Pasaport', 'Reklamsız, mavi tik, +100 B takipçi, yeni şehirler'), 'en-US': ('Premium Passport', 'No ads, blue tick, +100K followers, new cities')},
+    {'key': 'c1', 'pid': BUNDLE + '.para_1m', 'type': 'CONSUMABLE', 'ref': '1M Oyun Parasi', 'price': '99.99', 'shot': 'iap_coins.jpg',
+     'tr': ('1.000.000 Oyun Parası', 'Hesabına 1.000.000 oyun parası eklenir'), 'en-US': ('1,000,000 Coins', 'Adds 1,000,000 game coins to your career')},
+    {'key': 'c2', 'pid': BUNDLE + '.para_2m', 'type': 'CONSUMABLE', 'ref': '2M Oyun Parasi', 'price': '149.99', 'shot': 'iap_coins.jpg',
+     'tr': ('2.000.000 Oyun Parası', 'Hesabına 2.000.000 oyun parası eklenir'), 'en-US': ('2,000,000 Coins', 'Adds 2,000,000 game coins to your career')},
+]
+SUB = {'pid': BUNDLE + '.elit_aylik', 'ref': 'Elit Cerrah Aylik', 'price': '149.99', 'shot': 'iap_elite.jpg',
+       'tr': ('Elit Cerrah Kulübü', 'Reklamsız, %25 fazla kazanç, kriz kalkanı, VIP'), 'en-US': ('Elite Surgeon Club', 'No ads, +25% earnings, crisis shield, VIP looks')}
+GROUP = {'ref': 'Elit Cerrah', 'tr': 'Elit Cerrah Kulübü', 'en-US': 'Elite Surgeon Club'}
+REVIEW_NOTE = ('Ana menüde "Premium Mağaza" butonuna veya oyun içinde üst bilgi çubuğundaki altın "PREMIUM" butonuna dokunarak mağazayı açabilirsiniz. '
+               'Store: tap "Premium Mağaza" on the main menu or the gold PREMIUM button in the top bar.')
+
+
+def territories():
+    t = [x['id'] for x in call('GET', '/v1/territories?limit=200')['data']]
+    return [x for x in t if x != 'CHN']
+
+
+def upload_review_shot(kind, rel, oid, fname):
+    path = 'magaza-paketi/iap/' + fname
+    data = open(path, 'rb').read()
+    if kind == 'iap':
+        cur = call('GET', f'/v2/inAppPurchases/{oid}/appStoreReviewScreenshot', soft=True, ok=(200,))
+        if cur and cur.get('data'):
+            return log('  inceleme görseli var')
+        r = call('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', {'data': {'type': 'inAppPurchaseAppStoreReviewScreenshots', 'attributes': {'fileName': fname, 'fileSize': len(data)},
+                 'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': oid}}}}})['data']
+        typ = 'inAppPurchaseAppStoreReviewScreenshots'
+    else:
+        cur = call('GET', f'/v1/subscriptions/{oid}/appStoreReviewScreenshot', soft=True, ok=(200,))
+        if cur and cur.get('data'):
+            return log('  inceleme görseli var')
+        r = call('POST', '/v1/subscriptionAppStoreReviewScreenshots', {'data': {'type': 'subscriptionAppStoreReviewScreenshots', 'attributes': {'fileName': fname, 'fileSize': len(data)},
+                 'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': oid}}}}})['data']
+        typ = 'subscriptionAppStoreReviewScreenshots'
+    for op in r['attributes']['uploadOperations']:
+        q = requests.request(op['method'], op['url'], data=data[op['offset']:op['offset'] + op['length']], headers={h['name']: h['value'] for h in op['requestHeaders']})
+        if q.status_code >= 300:
+            raise Exception(f'Görsel yükleme hatası {q.status_code}')
+    call('PATCH', f"/v1/{typ}/{r['id']}", {'data': {'type': typ, 'id': r['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+    log('  inceleme görseli yüklendi')
+
+
+def iap_one(aid, P, terr):
+    have = call('GET', f"/v1/apps/{aid}/inAppPurchasesV2?filter[productId]={P['pid']}&limit=5")['data']
+    if have:
+        iid = have[0]['id']; log(P['pid'], 'zaten var, durum:', have[0]['attributes'].get('state'))
+    else:
+        attrs = {'name': P['ref'], 'productId': P['pid'], 'inAppPurchaseType': P['type'], 'reviewNote': REVIEW_NOTE}
+        if P['type'] == 'NON_CONSUMABLE':
+            attrs['familySharable'] = False
+        iid = call('POST', '/v2/inAppPurchases', {'data': {'type': 'inAppPurchases', 'attributes': attrs, 'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']['id']
+        log(P['pid'], 'oluşturuldu')
+    locs = {l['attributes']['locale']: l for l in call('GET', f'/v2/inAppPurchases/{iid}/inAppPurchaseLocalizations')['data']}
+    for loc in ('tr', 'en-US'):
+        nm, ds = P[loc]
+        if loc in locs:
+            call('PATCH', f"/v1/inAppPurchaseLocalizations/{locs[loc]['id']}", {'data': {'type': 'inAppPurchaseLocalizations', 'id': locs[loc]['id'], 'attributes': {'name': nm, 'description': ds}}})
+        else:
+            call('POST', '/v1/inAppPurchaseLocalizations', {'data': {'type': 'inAppPurchaseLocalizations', 'attributes': {'locale': loc, 'name': nm, 'description': ds},
+                 'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': iid}}}}})
+    log('  açıklamalar tamam')
+    pts = call('GET', f'/v2/inAppPurchases/{iid}/pricePoints?filter[territory]=TUR&limit=8000')['data']
+    pp = [x for x in pts if x['attributes']['customerPrice'] == P['price']]
+    if not pp:
+        near = sorted(pts, key=lambda x: abs(float(x['attributes']['customerPrice']) - float(P['price'])))[:3]
+        raise Exception('Fiyat noktası yok ' + P['price'] + ' en yakın: ' + str([x['attributes']['customerPrice'] for x in near]))
+    call('POST', '/v1/inAppPurchasePriceSchedules', {'data': {'type': 'inAppPurchasePriceSchedules', 'relationships': {
+        'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': iid}}, 'baseTerritory': {'data': {'type': 'territories', 'id': 'TUR'}},
+        'manualPrices': {'data': [{'type': 'inAppPurchasePrices', 'id': '${p1}'}]}}},
+        'included': [{'type': 'inAppPurchasePrices', 'id': '${p1}', 'attributes': {'startDate': None},
+                      'relationships': {'inAppPurchasePricePoint': {'data': {'type': 'inAppPurchasePricePoints', 'id': pp[0]['id']}}}}]})
+    log('  fiyat: TRY', P['price'], '(diğer ülkeler otomatik)')
+    av = call('GET', f'/v2/inAppPurchases/{iid}/inAppPurchaseAvailability', soft=True, ok=(200,))
+    if not (av and av.get('data')):
+        call('POST', '/v1/inAppPurchaseAvailabilities', {'data': {'type': 'inAppPurchaseAvailabilities', 'attributes': {'availableInNewTerritories': True},
+             'relationships': {'inAppPurchase': {'data': {'type': 'inAppPurchases', 'id': iid}}, 'availableTerritories': {'data': [{'type': 'territories', 'id': t} for t in terr]}}}})
+    log('  satış ülkeleri tamam')
+    upload_review_shot('iap', None, iid, P['shot'])
+    return iid
+
+
+def sub_one(aid, terr):
+    gs = call('GET', f'/v1/apps/{aid}/subscriptionGroups?limit=50')['data']
+    g = [x for x in gs if x['attributes']['referenceName'] == GROUP['ref']]
+    gid = g[0]['id'] if g else call('POST', '/v1/subscriptionGroups', {'data': {'type': 'subscriptionGroups', 'attributes': {'referenceName': GROUP['ref']},
+                                                                            'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']['id']
+    gl = {l['attributes']['locale'] for l in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptionGroupLocalizations')['data']}
+    for loc in ('tr', 'en-US'):
+        if loc not in gl:
+            call('POST', '/v1/subscriptionGroupLocalizations', {'data': {'type': 'subscriptionGroupLocalizations', 'attributes': {'locale': loc, 'name': GROUP[loc]},
+                 'relationships': {'subscriptionGroup': {'data': {'type': 'subscriptionGroups', 'id': gid}}}}})
+    log('Abonelik grubu tamam')
+    ss = [x for x in call('GET', f'/v1/subscriptionGroups/{gid}/subscriptions?limit=50')['data'] if x['attributes']['productId'] == SUB['pid']]
+    if ss:
+        sid = ss[0]['id']; log(SUB['pid'], 'zaten var, durum:', ss[0]['attributes'].get('state'))
+    else:
+        sid = call('POST', '/v1/subscriptions', {'data': {'type': 'subscriptions', 'attributes': {'name': SUB['ref'], 'productId': SUB['pid'], 'subscriptionPeriod': 'ONE_MONTH',
+                   'familySharable': False, 'groupLevel': 1, 'reviewNote': REVIEW_NOTE}, 'relationships': {'group': {'data': {'type': 'subscriptionGroups', 'id': gid}}}}})['data']['id']
+        log(SUB['pid'], 'oluşturuldu')
+    locs = {l['attributes']['locale']: l for l in call('GET', f'/v1/subscriptions/{sid}/subscriptionLocalizations')['data']}
+    for loc in ('tr', 'en-US'):
+        nm, ds = SUB[loc]
+        if loc in locs:
+            call('PATCH', f"/v1/subscriptionLocalizations/{locs[loc]['id']}", {'data': {'type': 'subscriptionLocalizations', 'id': locs[loc]['id'], 'attributes': {'name': nm, 'description': ds}}})
+        else:
+            call('POST', '/v1/subscriptionLocalizations', {'data': {'type': 'subscriptionLocalizations', 'attributes': {'locale': loc, 'name': nm, 'description': ds},
+                 'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': sid}}}}})
+    log('  açıklamalar tamam')
+    av = call('GET', f'/v1/subscriptions/{sid}/subscriptionAvailability', soft=True, ok=(200,))
+    if not (av and av.get('data')):
+        call('POST', '/v1/subscriptionAvailabilities', {'data': {'type': 'subscriptionAvailabilities', 'attributes': {'availableInNewTerritories': True},
+             'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': sid}}, 'availableTerritories': {'data': [{'type': 'territories', 'id': t} for t in terr]}}}})
+    log('  satış ülkeleri tamam')
+    cur = call('GET', f'/v1/subscriptions/{sid}/prices?limit=200&include=territory')
+    done = {(x.get('relationships', {}).get('territory', {}).get('data') or {}).get('id') for x in cur['data']}
+    if 'TUR' not in done:
+        pts = call('GET', f'/v1/subscriptions/{sid}/pricePoints?filter[territory]=TUR&limit=8000')['data']
+        pp = [x for x in pts if x['attributes']['customerPrice'] == SUB['price']]
+        if not pp:
+            raise Exception('Abonelik fiyat noktası yok ' + SUB['price'])
+        base = pp[0]['id']
+        eq = call('GET', f'/v1/subscriptionPricePoints/{base}/equalizations?limit=200&include=territory')['data']
+        allp = [(base, 'TUR')] + [(x['id'], x['relationships']['territory']['data']['id']) for x in eq]
+        n = 0
+        for ppid, ter in allp:
+            if ter not in terr or ter in done:
+                continue
+            r = call('POST', '/v1/subscriptionPrices', {'data': {'type': 'subscriptionPrices', 'attributes': {'startDate': None, 'preserveCurrentPrice': False},
+                     'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': sid}}, 'subscriptionPricePoint': {'data': {'type': 'subscriptionPricePoints', 'id': ppid}},
+                                       'territory': {'data': {'type': 'territories', 'id': ter}}}}}, soft=True)
+            n += 1 if r else 0
+        log('  fiyat: TRY', SUB['price'], '+', n - 1, 'ülke (eşdeğer fiyat)')
+    else:
+        log('  fiyatlar zaten var')
+    upload_review_shot('sub', None, sid, SUB['shot'])
+    return sid
+
+
+def urunler():
+    aid = app_id(); terr = territories(); log('Satış ülkesi:', len(terr))
+    for P in IAPS:
+        step('Ürün ' + P['key'], lambda P=P: iap_one(aid, P, terr))
+    step('Abonelik elit', lambda: sub_one(aid, terr))
+    urun_durum()
+
+
+def urun_durum():
+    aid = app_id()
+    for x in call('GET', f'/v1/apps/{aid}/inAppPurchasesV2?limit=50')['data']:
+        log('ÜRÜN', x['attributes']['productId'], x['attributes'].get('state'))
+    for g in call('GET', f'/v1/apps/{aid}/subscriptionGroups?limit=50')['data']:
+        for x in call('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")['data']:
+            log('ABONELİK', x['attributes']['productId'], x['attributes'].get('state'))
+
+
+def urun_gonder_ekle(aid):
+    """İlk ürünler uygulama sürümüyle birlikte incelemeye girer."""
+    for x in call('GET', f'/v1/apps/{aid}/inAppPurchasesV2?limit=50')['data']:
+        if x['attributes'].get('state') == 'READY_TO_SUBMIT':
+            r = call('POST', '/v1/inAppPurchaseSubmissions', {'data': {'type': 'inAppPurchaseSubmissions', 'relationships': {'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': x['id']}}}}}, soft=True)
+            log('Ürün incelemeye eklendi' if r else 'Ürün eklenemedi', x['attributes']['productId'])
+    for g in call('GET', f'/v1/apps/{aid}/subscriptionGroups?limit=50')['data']:
+        for x in call('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")['data']:
+            if x['attributes'].get('state') == 'READY_TO_SUBMIT':
+                r = call('POST', '/v1/subscriptionSubmissions', {'data': {'type': 'subscriptionSubmissions', 'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': x['id']}}}}}, soft=True)
+                log('Abonelik incelemeye eklendi' if r else 'Abonelik eklenemedi', x['attributes']['productId'])
+
+
 def build(aid):
     for _ in range(120):
         r = call('GET', f'/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=5')['data']
@@ -288,14 +462,24 @@ def build(aid):
     raise SystemExit('Yapı bulunamadı: önce "iOS → TestFlight" iş akışını çalıştır.')
 
 
-WHATS_NEW = {'tr': 'Glowgram paylaşım ekranında açıklama seçerken oluşan ekran titremesi giderildi. Performans ve kararlılık iyileştirmeleri.',
-             'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'}
+WHATS_NEW_ALL = {
+    '1.0.1': {'tr': 'Glowgram paylaşım ekranında açıklama seçerken oluşan ekran titremesi giderildi. Performans ve kararlılık iyileştirmeleri.',
+              'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'},
+    '1.1.0': {'tr': 'YENİ: Premium Mağaza!\n• Elit Cerrah Kulübü: reklamsız oyun, her ameliyattan %25 fazla kazanç, günlük kriz kalkanı, altın çerçeve ve VIP görünümler.\n• Premium Pasaport: 10 ülkede yeni şehirler, istediğin şehirde klinik aç, +100.000 takipçi ve mavi tik.\n• Reklamsız Paket ve oyun parası paketleri.\n• Gün sonunda reklam izleyerek kazancını 2 katına çıkarabilirsin.',
+              'en-US': 'NEW: Premium Store!\n• Elite Surgeon Club: no ads, +25% earnings per surgery, daily crisis shield, gold frame and VIP looks.\n• Premium Passport: new cities in 10 countries, open a clinic anywhere, +100,000 followers and a blue tick.\n• No Ads Pack and coin packs.\n• Watch an ad at the end of the day to double your earnings.'},
+}
+WHATS_NEW = WHATS_NEW_ALL.get(VERSION, WHATS_NEW_ALL['1.0.1'])
+TERMS_LINE = {'tr': '\n\nKullanım Koşulları (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nGizlilik Politikası: ' + PRIVACY_URL,
+              'en-US': '\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: ' + PRIVACY_URL}
 
 
 def yenilikler(vid):
     for l in call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
-        t = WHATS_NEW.get(l['attributes']['locale'], WHATS_NEW['en-US'])
-        call('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': {'whatsNew': t}}}, soft=True)
+        loc = l['attributes']['locale']; t = WHATS_NEW.get(loc, WHATS_NEW['en-US'])
+        attrs = {'whatsNew': t}
+        if VERSION >= '1.1.0' and loc in TEXT:
+            attrs['description'] = TEXT[loc]['desc'] + TERMS_LINE[loc]
+        call('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': attrs}}, soft=True)
         log('Yenilikler yazıldı:', l['attributes']['locale'])
 
 
@@ -313,6 +497,8 @@ def gonder():
         call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {
             'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sid}},
             'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': v['id']}}}}})
+    if VERSION >= '1.1.0':
+        urun_gonder_ekle(aid)
     call('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
     log('GÖNDERİLDİ: sürüm', VERSION, 'Apple incelemesinde')
     durum()
@@ -435,4 +621,4 @@ def yas():
                 print('HATA', r.text[:800]); break
 
 
-{'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+{'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()

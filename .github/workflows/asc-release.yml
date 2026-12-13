@@ -7,7 +7,7 @@ on:
         required: true
         default: yas
         type: choice
-        options: [yas, yapi, testflight, durum, notlar, kurulum, gonder, geri_cek, yayinla]
+        options: [durum, urunler, urun_durum, yas, yapi, testflight, notlar, kurulum, gonder, geri_cek, yayinla]
       surum:
         description: "Sürüm numarası"
         required: true

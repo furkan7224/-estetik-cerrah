@@ -550,7 +550,111 @@ const R=()=>(window.__RND||Math.random)(),rnd=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let premium=true,S=null;
+let S=null;
+/* ============ PREMIUM · SATIN ALMA · REKLAM ============ */
+let ENT=Object.assign({noads:false,pass:false,elite:false,eliteExp:0,tx:[],pend:0},(()=>{const v=ls.get(PKEY);return v&&typeof v==='object'?v:{}})());
+const entSave=()=>ls.set(PKEY,ENT);
+const eliteOn=()=>!!ENT.elite&&(!ENT.eliteExp||Date.now()<ENT.eliteExp);
+const passOn=()=>!!ENT.pass;
+const noAds=()=>!!(ENT.noads||ENT.pass||eliteOn());
+const vTick=()=>passOn()||eliteOn();
+function entApply(){if(!S)return;let ch=false;if(passOn()&&!S.passGift){gramInit().followers+=100000;S.passGift=1;ch=true}if(ENT.pend){S.money+=ENT.pend;ENT.pend=0;entSave();ch=true}if(ch)save()}
+window.__ent=()=>ENT;
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const capP=n=>{try{const C=window.Capacitor;return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))||null}catch(e){return null}};
+const PIDB='com.gulergamestudios.estetikcerrah.';
+const PRODS={elite:{id:PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+'pasaport',t:'inapp',pr:'₺299,99'},noads:{id:PIDB+'reklamsiz',t:'inapp',pr:'₺99,99'},c1:{id:PIDB+'para_1m',t:'inapp',pr:'₺99,99',cons:1},c2:{id:PIDB+'para_2m',t:'inapp',pr:'₺149,99',cons:1}};
+const pkey=id=>Object.keys(PRODS).find(k=>PRODS[k].id===id);
+const IAP={np:null,
+ async init(){if(!NATIVE)return;const NP=capP('NativePurchases');if(!NP)return;this.np=NP;
+  try{const a=await NP.getProducts({productIdentifiers:Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),productType:'inapp'});(a.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k&&x.priceString)PRODS[k].pr=x.priceString})}catch(e){}
+  try{const b=await NP.getProducts({productIdentifiers:[PRODS.elite.id],productType:'subs'});(b.products||[]).forEach(x=>{if(x.priceString)PRODS.elite.pr=x.priceString})}catch(e){}
+  try{NP.addListener('transactionUpdated',tx=>{const k=tx&&pkey(tx.productIdentifier);if(k&&!PRODS[k].cons)this.grant(k,tx);if(tx&&tx.transactionId&&tx.needsFinish)NP.finishTransaction({transactionId:tx.transactionId}).catch(()=>{})})}catch(e){}
+  await this.refresh()},
+ async refresh(){if(!this.np)return;try{const r=await this.np.getPurchases({onlyCurrentEntitlements:true});const P=(r&&r.purchases)||[];
+  const has=id=>P.some(t=>t.productIdentifier===id&&!t.revocationDate);
+  if(has(PRODS.noads.id))ENT.noads=true;if(has(PRODS.pass.id))ENT.pass=true;
+  const subs=P.filter(t=>t.productIdentifier===PRODS.elite.id&&!t.revocationDate).map(t=>({t,e:t.expirationDate?Date.parse(t.expirationDate):0})).sort((a,b)=>b.e-a.e);
+  if(subs.length){const x=subs[0];ENT.elite=x.t.isActive!==false&&(!x.e||x.e>Date.now());ENT.eliteExp=x.e}else{ENT.elite=false;ENT.eliteExp=0}
+  entSave();entApply()}catch(e){}},
+ grant(k,tx){const id=tx&&tx.transactionId;if(id&&ENT.tx.includes(id))return;if(id){ENT.tx.push(id);ENT.tx=ENT.tx.slice(-80)}
+  const add=m=>{if(S)S.money+=m;else ENT.pend=(ENT.pend||0)+m};
+  if(k==='noads'){ENT.noads=true;add(300000)}
+  if(k==='pass')ENT.pass=true;
+  if(k==='elite'){ENT.elite=true;ENT.eliteExp=tx&&tx.expirationDate?Date.parse(tx.expirationDate):Date.now()+31*864e5}
+  if(k==='c1')add(1000000);if(k==='c2')add(2000000);
+  entSave();entApply();if(S)save()},
+ async buy(k){const P=PRODS[k];
+  if(!this.np){if(window.__FAKEIAP){this.grant(k,{transactionId:'fake'+k+Date.now()});return true}
+   await modal({title:'App Store',body:'Satın almalar iPhone uygulamasında App Store üzerinden yapılır.'});return false}
+  try{const tx=await this.np.purchaseProduct({productIdentifier:P.id,productType:P.t,quantity:1,isConsumable:!!P.cons});
+   if(!tx||!tx.transactionId)return false;this.grant(k,tx);
+   if(tx.needsFinish!==false)try{await this.np.finishTransaction({transactionId:tx.transactionId})}catch(e){}
+   return true}catch(e){const m=String((e&&e.message)||e);if(!/cancel|iptal/i.test(m))toast('Satın alma tamamlanamadı');return false}},
+ async restore(){if(!this.np){toast('Geri yükleme App Store sürümünde çalışır');return}
+  try{await this.np.restorePurchases();await this.refresh();toast(passOn()||eliteOn()||ENT.noads?'Satın alımların geri yüklendi':'Geri yüklenecek satın alım bulunamadı')}catch(e){toast('Geri yükleme başarısız')}},
+ manage(){if(this.np&&this.np.manageSubscriptions)this.np.manageSubscriptions().catch(()=>{})}};
+/* Reklam birimleri: yayından önce AdMob'daki gerçek kimliklerle değiştirilecek (şu an Google test kimlikleri) */
+const ADU={inter:'ca-app-pub-3940256099942544/4411468910',reward:'ca-app-pub-3940256099942544/1712485313',test:true};
+const ADS={am:null,last:0,n:0,ready:false,
+ async init(){if(!NATIVE)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
+  try{const st=await AM.trackingAuthorizationStatus();if(st&&st.status==='notDetermined')await AM.requestTrackingAuthorization()}catch(e){}
+  try{const ci=await AM.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AM.showConsentForm()}catch(e){}
+  try{await AM.initialize({initializeForTesting:ADU.test})}catch(e){}
+  this.prep()},
+ async prep(){if(!this.am||noAds())return;try{await this.am.prepareInterstitial({adId:ADU.inter,isTesting:ADU.test});this.ready=true}catch(e){this.ready=false}},
+ async inter(){if(!this.am||noAds()||!S||S.day<3)return;this.n++;if(this.n%2)return;if(Date.now()-this.last<180000)return;
+  if(!this.ready){this.prep();return}try{this.ready=false;await this.am.showInterstitial();this.last=Date.now()}catch(e){}this.prep()},
+ canReward(){return !!this.am||!!window.__FAKEAD},
+ async reward(){if(!this.am)return !!window.__FAKEAD;try{await this.am.prepareRewardVideoAd({adId:ADU.reward,isTesting:ADU.test});const r=await this.am.showRewardVideoAd();this.last=Date.now();return !!r}catch(e){toast('Reklam şu an yüklenemedi, biraz sonra tekrar dene');return false}}};
+setTimeout(()=>{IAP.init();ADS.init()},800);
+/* ---- Premium mağaza (tam ekran) ---- */
+const TERMS_URL='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',PRIV_URL='https://claude.ai/artifact/77waLWQx9ske4yFPcWSATm';
+function passCities(){const L=COUNTRIES.filter(c=>c.id!=='tr');return{nC:L.length,nT:L.reduce((a,c)=>a+c.cities.length,0),ex:L.flatMap(c=>c.cities).slice(0,6).join(', ')}}
+let storeOpen=null;
+function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(res=>{
+ const el=document.createElement('div');el.id='store';document.body.appendChild(el);
+ const close=()=>{el.remove();storeOpen=null;res();if(S&&app.querySelector('.ghud'))try{({hub:screenHub,profile:screenProfile,career:screenCareer,life:screenLife})[(nav.querySelector('.on')||{}).dataset?.n]?.()}catch(e){}};
+ const li=t=>`<li><i>✓</i><span>${t}</span></li>`,PC=passCities();
+ const btn=(k,label,own,ownLabel)=>own?`<button class="buy own" ${k==='elite'?'data-mg="1"':''} disabled>${ownLabel}</button>`:`<button class="buy" data-buy="${k}">${label}</button>`;
+ const draw=()=>{const eo=eliteOn(),po=passOn(),no=ENT.noads||po||eo;
+  el.innerHTML=`<div class="st-in"><div class="st-top"><span></span><button class="st-x" id="stx" aria-label="Kapat">✕</button></div>
+  <div class="st-hero"><div class="cr">👑</div><h2>PREMIUM</h2><p>Kariyerini bir üst seviyeye taşı</p></div>
+  <div class="sp ${focus==='elite'?'focus':''} hero" id="sp-elite"><span class="sp-rb">EN POPÜLER</span><div class="sp-h"><div class="sp-ic">👑</div><div><b>Elit Cerrah Kulübü</b><small>Aylık abonelik</small></div><div class="sp-pr">${PRODS.elite.pr}<small>/ ay</small></div></div>
+   <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('Her ameliyattan <b>%25 daha fazla kazanç</b>')}${li('Her gün 1 <b>kriz kalkanı</b>: ameliyattaki kriz kendiliğinden çözülür')}${li('<b>Altın profil çerçevesi</b> ve Glowgram <b>mavi tik</b>')}${li('<b>VIP önlük renkleri</b> (VIP Altın dahil) ve <b>özel saç renkleri</b>')}</ul>
+   ${btn('elite','Abone Ol · '+PRODS.elite.pr+' / ay',eo,'✓ Aktif · Elit Cerrahsın')}${eo?'<button class="sp-mg" id="stmg">Aboneliği yönet</button>':''}
+   <p class="fine">Abonelik ${PRODS.elite.pr} karşılığında aylıktır ve iptal edilmedikçe her ay otomatik yenilenir. Ücret, satın alma onayıyla Apple hesabından alınır; dönem bitiminden en az 24 saat önce iptal edilmezse yenileme ücreti son 24 saat içinde tahsil edilir. Aboneliğini App Store hesap ayarlarından yönetebilir ve iptal edebilirsin.</p></div>
+  <div class="sp ${focus==='pass'?'focus':''}" id="sp-pass"><span class="sp-rb">TEK SEFERLİK</span><div class="sp-h"><div class="sp-ic">✈️</div><div><b>Premium Pasaport</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.pass.pr}</div></div>
+   <ul>${li('<b>Reklamsız</b> oyun')}${li('<b>+100.000 Glowgram takipçisi</b> ve <b>mavi tik</b>')}${li(`<b>${PC.nC} ülke, ${PC.nT} şehir</b> açılır: ${PC.ex}…`)}${li('<b>İstediğin şehirde klinik aç</b>, kariyerine orada başla')}${li('Yurt dışındaki dünya klasında hastanelerin tekliflerini kabul et')}</ul>
+   ${btn('pass','Pasaportu Al · '+PRODS.pass.pr,po,'✓ Pasaportun var')}</div>
+  <div class="sp ${focus==='noads'?'focus':''}" id="sp-noads"><div class="sp-h"><div class="sp-ic">🚫</div><div><b>Reklamsız Paket</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.noads.pr}</div></div>
+   <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('<b>300.000 oyun parası</b> hediye')}</ul>
+   ${btn('noads','Reklamları Kaldır · '+PRODS.noads.pr,ENT.noads,'✓ Reklamsız oynuyorsun')}</div>
+  <div class="st-sec">OYUN PARASI</div>
+  <div class="sp-coins"><div class="sp-coin ${focus==='coins'?'focus':''}"><div class="ci">💰</div><b>1.000.000</b><span>oyun parası</span><button class="buy" data-buy="c1">${PRODS.c1.pr}</button></div>
+   <div class="sp-coin best ${focus==='coins'?'focus':''}"><span class="sp-rb">EN AVANTAJLI</span><div class="ci">💎</div><b>2.000.000</b><span>oyun parası</span><button class="buy" data-buy="c2">${PRODS.c2.pr}</button></div></div>
+  ${!S?'<p class="fine" style="text-align:center">Oyun parası, kariyerine devam ettiğinde hesabına eklenir.</p>':''}
+  <div class="st-foot"><button id="strs">Satın alımları geri yükle</button><div class="lk"><a href="${TERMS_URL}" target="_blank" rel="noopener">Kullanım Koşulları</a> · <a href="${PRIV_URL}" target="_blank" rel="noopener">Gizlilik Politikası</a></div></div></div>`;
+  $('stx').onclick=close;$('strs').onclick=async()=>{await IAP.restore();draw()};if($('stmg'))$('stmg').onclick=()=>IAP.manage();
+  el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const k=b.dataset.buy;b.disabled=true;const ok=await IAP.buy(k);b.disabled=false;
+   if(ok){celebrate({elite:'Elit Cerrah Kulübü\'ne hoş geldin!',pass:'Pasaportun hazır! Dünya seni bekliyor',noads:'Reklamlar kalktı · +300.000',c1:'+1.000.000 oyun parası',c2:'+2.000.000 oyun parası'}[k]);if(k!=='c1'&&k!=='c2')ADS.ready=false}draw()})};
+ draw();const f=focus&&(el.querySelector('#sp-'+focus)||el.querySelector('.sp-coin.focus'));if(f)setTimeout(()=>f.scrollIntoView({block:'center',behavior:'smooth'}),60)});return storeOpen}
+function premBanner(){const eo=eliteOn(),po=passOn();if(eo&&po)return '';
+ const k=!po?'pass':'elite',T=k==='pass'?['✈️','Premium Pasaport','Dünyaya açıl · +100 B takipçi · mavi tik · reklamsız']:['👑','Elit Cerrah Kulübü','+%25 kazanç · kriz kalkanı · reklamsız · VIP önlükler'];
+ return `<button class="pbar" data-store="${k}"><span class="cr">${T[0]}</span><div><b>${T[1]}</b><span>${T[2]}</span></div><em>İNCELE</em></button>`}
+/* ---- Dünya Pasaportu: şehir değiştir ---- */
+function screenPassport(){if(!passOn())return openStore('pass');
+ const L=COUNTRIES.filter(c=>c.id!=='tr'||S.country!=='tr'||true);
+ show(`<button class="back" id="bkp">‹ Kariyer</button>${topHud()}<div class="pp-hero"><div class="cr">✈️</div><h2>Dünya Pasaportu</h2><p>Bir şehir seç: hastanende aynı seviyeden devam et, istersen orada kendi kliniğini aç.</p></div>
+ ${L.map(c=>`<div class="glass pp-c"><h3>${c.flag} ${esc(c.name)}</h3><div class="pp-cities">${(c.id==='tr'?['İstanbul','Ankara','İzmir','Antalya']:c.cities).map(ct=>`<button class="${S.city===ct?'on':''}" data-mv="${c.id}|${esc(ct)}">${esc(ct)}${S.city===ct?' · buradasın':''}</button>`).join('')}</div></div>`).join('')}`,'career');
+ $('bkp').onclick=screenCareer;app.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const [cid,ct]=b.dataset.mv.split('|');if(ct!==S.city)moveCity(cid,ct)})}
+async function moveCity(cid,city){const t=Math.min(S.hospital.tier,maxTier(cid,city)),nh=hospitalFor(cid,city,t),C=CBY[cid];
+ const ok=await modal({title:`${C.flag} ${esc(city)}`,body:`Kariyerine <b>${esc(city)}</b>'de devam et.<br><br>Yeni hastanen: <b>${esc(nh.name)}</b> (${TIERS[t].name}).<br>${S.clinic?`<b>${esc(S.clinic.name)}</b> seninle birlikte taşınır.`:'Taşındıktan sonra istersen burada hemen kendi kliniğini açabilirsin.'}${cid!=='tr'?'<br><br><span class="small mut">Yabancı hastalarla tercüman ayarlamayı unutma.</span>':''}`,buttons:[{label:'Vazgeç',cls:'ghost',val:false},{label:'Taşın',cls:'gold',val:true}]});
+ if(!ok)return;S.country=cid;S.city=city;S.hospital=nh;S.offers=[];S.queue=null;if(S.clinic){const sl=semtList(),m=sl.find(x=>x[1]===(S.clinic.st||'mid'))||sl[0];S.clinic.semt=m[0]}
+ save();setBg(t);celebrate(`${esc(city)}'e hoş geldin!`);
+ if(!S.clinic){const v=await modal({title:'Kendi kliniğin',body:`${esc(city)}'de kendi kliniğini açmak ister misin? Pasaport sahibi olarak itibar şartı aranmaz; sadece ${fmt(CLREQ.money)} sermaye gerekir.`,buttons:[{label:'Daha sonra',cls:'ghost',val:false},{label:'Klinik aç',cls:'gold',val:true}]});if(v)return openClinic()}
+ screenHub()}
+
 
 /* ============ VERİ ============ */
 const TR_CITIES=['Adana','Adıyaman','Afyonkarahisar','Ağrı','Aksaray','Amasya','Ankara','Antalya','Ardahan','Artvin','Aydın','Balıkesir','Bartın','Batman','Bayburt','Bilecik','Bingöl','Bitlis','Bolu','Burdur','Bursa','Çanakkale','Çankırı','Çorum','Denizli','Diyarbakır','Düzce','Edirne','Elazığ','Erzincan','Erzurum','Eskişehir','Gaziantep','Giresun','Gümüşhane','Hakkari','Hatay','Iğdır','Isparta','İstanbul','İzmir','Kahramanmaraş','Karabük','Karaman','Kars','Kastamonu','Kayseri','Kilis','Kırıkkale','Kırklareli','Kırşehir','Kocaeli','Konya','Kütahya','Malatya','Manisa','Mardin','Mersin','Muğla','Muş','Nevşehir','Niğde','Ordu','Osmaniye','Rize','Sakarya','Samsun','Siirt','Sinop','Sivas','Şanlıurfa','Şırnak','Tekirdağ','Tokat','Trabzon','Tunceli','Uşak','Van','Yalova','Yozgat','Zonguldak'];
@@ -940,7 +1044,7 @@ function setNav(active){
  const it=[['hub','Hastane',IC.hosp],['life','Yaşam',I(LIFEIC.home)],['call','',''],...(S&&S.clinic?[['clinic','Klinik',I('<path d="M3 21h18M5 21V8l7-4 7 4v13M10 21v-5h4v5M12 9v4M10 11h4"/>')]]:[]),['career','Kariyer',IC.cup],['profile','Sayfam',IC.gram]];nav.classList.toggle('six',!!(S&&S.clinic));
  nav.innerHTML=it.map(([k,l,ic])=>k==='call'?`<button class="fab" data-n="call" aria-label="Hasta çağır">${IC.steth}<span>HASTA</span></button>`:`<button class="${k===active?'on':''}" data-n="${k}">${k==='career'&&S.offers.length?`<span class="badge">${S.offers.length}</span>`:''}${ic}${l}</button>`).join('');
  nav.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>({hub:screenHub,shop:screenShop,career:screenCareer,profile:screenProfile,life:screenLife,clinic:screenClinic,shop:screenShop,call:()=>{const p=(S.queue&&S.queue.k===S.day+'|'+S.hospital.name&&S.queue.list.shift())||genPatient();save();screenConsult(p)}})[b.dataset.n]())}
-const show=(html,navKey)=>{app.innerHTML=`<div class="fade">${html}</div>`;setNav(navKey);window.scrollTo(0,0);app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>screenShop())};
+const show=(html,navKey)=>{app.innerHTML=`<div class="fade">${html}</div>`;setNav(navKey);window.scrollTo(0,0);app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>screenShop());app.querySelectorAll('[data-store]').forEach(b=>b.onclick=()=>openStore(b.dataset.store))};
 
 /* ============ MENÜ & PREMIUM ============ */
 
@@ -977,41 +1081,38 @@ function screenMenu(){
  show(`<div class="menu"><div class="mhero">${bgImg('key_menu',art(5))}<div class="ov"><div class="logo">${logoSVG()}</div><h1>Estetik Cerrah<span>Simülatörü</span></h1><p>Harabe bir poliklinikten dünyanın en iyi hastanelerine. Neşter senin elinde.</p></div></div>
  ${sv?`<button class="btn green block huge" id="cont">KARİYERE DEVAM ET<small>${esc(sv.name)} · Gün ${sv.day}</small></button>`:''}
  <button class="btn ${sv?'ghost':''} block" id="new">Yeni Kariyer</button>
+ <button class="btn block mprem" id="mprem">👑 Premium Mağaza</button>
  <button class="btn ghost block" id="thmb">Arayüz: ${(UIMODES.find(x=>x.id===UIMODE)||UIMODES[0]).n}</button>
  <div class="glass"><div class="small mut" style="font-weight:800;margin-bottom:8px">Kariyer yolculuğu</div><div class="evo">${[1,2,3,4,5,6].map(t=>`<div>${art(t)}<p>${TIERS[t].short}</p></div>`).join('')}</div></div></div>`);
  if(sv)$('cont').onclick=()=>{S=Object.assign(newState(sv.name,sv.country,sv.city,defDoc()),sv);if(!S.doc)S.doc=defDoc();screenHub()};
- $('thmb').onclick=async()=>{await uiModal();screenMenu()};
+ $('thmb').onclick=async()=>{await uiModal();screenMenu()};$('mprem').onclick=()=>openStore('');
  $('new').onclick=async()=>{if(sv&&!await modal({title:'Yeni kariyer?',body:'Kayıtlı kariyerin silinecek.',buttons:[{label:'Vazgeç',cls:'ghost',val:false},{label:'Sil ve başla',val:true}]}))return;screenCreate()};
  }
-async function premiumModal(){
- if(premium){await modal({title:'Premium aktif',body:'Tüm dünya, tüm doktor görünümleri, önlük renkleri ve yetenekler açık.'});return}
- const li=(ic,t)=>`<li>${ic}<span>${t}</span></li>`;
- const v=await modal({title:'Estetik Cerrah Premium',top:art(5),body:`<ul class="premlist">${li(IC.globe,'Kariyerine dünyanın istediğin ülkesinde ve şehrinde başla: Seul, Los Angeles, Londra, Dubai…')}${li(IC.cup,'Yurt dışındaki dünya klasında enstitülerden gelen teklifleri kabul et.')}${li(IC.face,'6 ekstra doktor görünümü, 4 premium önlük rengi (VIP Altın dahil).')}${li(IC.star,'Premium yetenekler: İkna Ustası ve Sosyal Medya Yıldızı.')}${li(IC.coin,'Başlangıçta 40.000 ₺ sermaye (normalde 15.000 ₺).')}</ul><p class="small mut">Demo sürüm: gerçek uygulamada bu buton App Store / Google Play satın alımına bağlanacak.</p>`,buttons:[{label:'Daha sonra',cls:'ghost',val:false},{label:'Premium\'u Aç',cls:'gold',val:true}]});
- if(v){premium=true;ls.set(PKEY,true);toast('Premium açıldı!')}}
+async function premiumModal(k){return openStore(k||'pass')}
 
 /* ============ DOKTOR OLUŞTURMA ============ */
 function screenCreate(edit){
  const c=edit?{...S.doc,step:0}:{...defDoc(),step:0,name:'Dr. ',cid:'tr',city:'İstanbul',q:''};
  const steps=edit?1:3;
  const lockT=`<span class="lock">${'PREMIUM'}</span>`;
- const need=async p=>{if(!p||premium)return true;await premiumModal();return premium};
+ const need=async(p,k)=>{if(!p)return true;const ok=()=>k==='elite'?eliteOn():passOn();if(ok())return true;await openStore(k||'pass');return ok()};
  const draw=()=>{
   let body='';
   if(c.step===0){const looks=DOCS.filter(d=>d.g===c.g);
    body=`<h2>Doktorunu tasarla</h2><p class="mut">Görünüm, önlük rengi ve tarzın. Hastanede seni hep bu kartla görecekler.</p>
    <div class="glass preview big">${docAvatar(c,'xl')}<div><h3>${esc((c.name||'Dr. ').trim()||'Dr.')}</h3><div class="small mut">${DOCS.find(d=>d.id===c.look).label} · ${SCRUBS.find(s=>s.id===c.scrub).n} önlük</div></div></div>
    <div class="sec"><h3>Cinsiyet</h3><div class="seg"><button class="cardbtn ${c.g==='f'?'sel':''}" data-g="f">Kadın doktor</button><button class="cardbtn ${c.g==='m'?'sel':''}" data-g="m">Erkek doktor</button></div></div>
-   <div class="sec"><h3>Görünüm</h3><div class="looks">${looks.map(d=>`<button class="cardbtn ${c.look===d.id?'sel':''}" data-l="${d.id}">${d.p&&!premium?lockT:''}<div class="face">${docAvatar({look:d.id,scrub:c.scrub}).replace('class="dava "','class="dava" style="width:100%;height:100%;border-radius:14px;box-shadow:none"')}</div>${d.label}</button>`).join('')}</div></div>
-   <div class="sec"><h3>Önlük rengi</h3><div class="swatches">${SCRUBS.map(s=>`<button class="sw ${c.scrub===s.id?'sel':''}" data-s="${s.id}" style="background:${s.c}" aria-label="${s.n}">${s.p&&!premium?'<span class="lock">P</span>':''}</button>`).join('')}</div><div class="small mut swn">${SCRUBS.find(s=>s.id===c.scrub).n}</div></div>
+   <div class="sec"><h3>Görünüm</h3><div class="looks">${looks.map(d=>`<button class="cardbtn ${c.look===d.id?'sel':''}" data-l="${d.id}"><div class="face">${docAvatar({look:d.id,scrub:c.scrub}).replace('class="dava "','class="dava" style="width:100%;height:100%;border-radius:14px;box-shadow:none"')}</div>${d.label}</button>`).join('')}</div></div>
+   <div class="sec"><h3>Önlük rengi</h3><div class="swatches">${SCRUBS.map(s=>`<button class="sw ${c.scrub===s.id?'sel':''}" data-s="${s.id}" style="background:${s.c}" aria-label="${s.n}">${s.p&&!eliteOn()?'<span class="lock">VIP</span>':''}</button>`).join('')}</div><div class="small mut swn">${SCRUBS.find(s=>s.id===c.scrub).n}</div></div>
    <div class="sec"><h3>${c.look==='f2'?'Başörtüsü modeli':'Saç modeli'}</h3><div class="chips2">${[['orig','Orijinal'],...(HSN[c.look]||[]).map((n,i)=>['h'+(i+1),n])].map(([id,n])=>`<button class="cardbtn ${(c.hs||'orig')===id?'sel':''}" data-hs="${id}">${n}</button>`).join('')}</div></div>
-   <div class="sec"><h3>${c.look==='f2'?'Başörtüsü rengi':'Saç rengi'}</h3><div class="swatches">${HAIRC.map(o=>`<button class="sw ${(c.hairC||'orig')===o.id?'sel':''} ${o.c?'':'orig'}" data-hc="${o.id}" style="background:${o.c||'conic-gradient(#3a2518,#d9b46a,#a8452a,#3a2518)'}" aria-label="${o.n}"></button>`).join('')}</div><div class="small mut swn">${HAIRC.find(o=>o.id===(c.hairC||'orig')).n}</div></div>
+   <div class="sec"><h3>${c.look==='f2'?'Başörtüsü rengi':'Saç rengi'}</h3><div class="swatches">${HAIRC.map(o=>`<button class="sw ${(c.hairC||'orig')===o.id?'sel':''} ${o.c?'':'orig'}" data-hc="${o.id}" style="background:${o.c||'conic-gradient(#3a2518,#d9b46a,#a8452a,#3a2518)'}" aria-label="${o.n}">${o.p&&!eliteOn()?'<span class="lock">VIP</span>':''}</button>`).join('')}</div><div class="small mut swn">${HAIRC.find(o=>o.id===(c.hairC||'orig')).n}</div></div>
    <div class="sec"><h3>Ten tonu</h3><div class="swatches">${SKINT.map(o=>`<button class="sw ${(c.skinT||'orig')===o.id?'sel':''}" data-sk="${o.id}" style="background:${o.c||'conic-gradient(#f6d8c4,#b9805a,#5e3a26,#f6d8c4)'}" aria-label="${o.n}"></button>`).join('')}</div><div class="small mut swn">${SKINT.find(o=>o.id===(c.skinT||'orig')).n}</div></div>
    ${c.g==='m'?`<div class="sec"><h3>Sakal</h3><div class="chips2">${BEARDS.map(o=>`<button class="cardbtn ${(c.beard||'none')===o.id?'sel':''}" data-bd="${o.id}">${o.n}</button>`).join('')}</div></div>`:''}
    ${1?`<div class="sec"><h3>Gözlük</h3><div class="chips2">${((c.look==='f3'||c.look==='m3')&&(c.hs||'orig')==='orig'?[{id:'orig',n:'Kendi gözlüğü',p:0},...GLASSES]:GLASSES).map(o=>`<button class="cardbtn ${(c.glasses||((c.look==='f3'||c.look==='m3')?'orig':'none'))===o.id?'sel':''}" data-gl="${o.id}">${o.n}</button>`).join('')}</div></div>`:''}`}
-  if(c.step===1)body=`<h2>Cerrahi tarzın</h2><p class="mut">Her doktorun bir imzası var. Tarzın oyun boyunca sana küçük bir avantaj sağlar.</p><div class="list sec">${TRAITS.map(t=>`<button class="cardbtn trait ${c.trait===t.id?'sel':''}" data-t="${t.id}">${t.p&&!premium?lockT:''}<b>${t.n}</b><span>${t.d}</span></button>`).join('')}</div>`;
+  if(c.step===1)body=`<h2>Cerrahi tarzın</h2><p class="mut">Her doktorun bir imzası var. Tarzın oyun boyunca sana küçük bir avantaj sağlar.</p><div class="list sec">${TRAITS.map(t=>`<button class="cardbtn trait ${c.trait===t.id?'sel':''}" data-t="${t.id}"><b>${t.n}</b><span>${t.d}</span></button>`).join('')}</div>`;
   if(c.step===2){const co=CBY[c.cid],list=co.cities.filter(x=>x.toLocaleLowerCase('tr').includes(c.q.toLocaleLowerCase('tr')));
    body=`<h2>Kimlik ve ilk görev</h2><label class="field sec">Doktor adın<input id="dn" maxlength="22" value="${esc(c.name)}"></label>
-   <div class="sec"><h3>Ülke</h3><div class="cgrid">${COUNTRIES.map(x=>`<button class="cbtn ${x.id===c.cid?'sel':''}" data-c="${x.id}">${x.id!=='tr'&&!premium?'<span class="lock">P</span>':''}<b>${x.flag}</b>${x.name}</button>`).join('')}</div></div>
+   <div class="sec"><h3>Ülke</h3><div class="cgrid">${COUNTRIES.map(x=>`<button class="cbtn ${x.id===c.cid?'sel':''}" data-c="${x.id}">${x.id!=='tr'&&!passOn()?'<span class="lock">✈</span>':''}<b>${x.flag}</b>${x.name}</button>`).join('')}</div></div>
    <div class="sec"><h3>Şehir</h3>${co.cities.length>8?`<label class="field"><input id="cs" placeholder="İl ara…" value="${esc(c.q)}"></label>`:''}<div class="cities">${list.map(x=>`<button class="city ${x===c.city?'sel':''}" data-y="${esc(x)}">${esc(x)}<em>${'★'.repeat(maxTier(c.cid,x))}</em></button>`).join('')}</div>
    <p class="small mut">Yıldızlar şehirdeki en yüksek hastane kademesi. Küçük illerde başlarsan büyümek için büyük şehirlerden teklif beklersin.</p></div>
    <div class="glass">${art(1)}<div style="margin-top:10px"><b>${co.flag} ${esc(c.city)}</b><div class="small mut">İlk görev yerin: ${esc(hospitalFor(c.cid,c.city,1).name)}</div></div></div>`}
@@ -1021,15 +1122,15 @@ function screenCreate(edit){
   const back=()=>{if(c.step){if($('dn'))c.name=$('dn').value;c.step--;draw()}else edit?screenProfile():screenMenu()};
   $('bk').onclick=back;$('pv').onclick=back;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{c.g=b.dataset.g;c.look=c.g==='f'?'f1':'m1';draw()});
-  app.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const d=DOCS.find(x=>x.id===b.dataset.l);if(await need(d.p)){c.look=d.id;c.hs='orig';if(d.id==='f3'||d.id==='m3')c.glasses='orig';if(d.id==='m2')c.beard='full';else if(c.glasses==='orig')c.glasses='none'}draw()});
-  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const s=SCRUBS.find(x=>x.id===b.dataset.s);if(await need(s.p))c.scrub=s.id;draw()});
-  app.querySelectorAll('[data-hc]').forEach(b=>b.onclick=async()=>{const o=HAIRC.find(x=>x.id===b.dataset.hc);if(await need(o.p))c.hairC=o.id;draw()});
+  app.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const d=DOCS.find(x=>x.id===b.dataset.l);if(await need(0)){c.look=d.id;c.hs='orig';if(d.id==='f3'||d.id==='m3')c.glasses='orig';if(d.id==='m2')c.beard='full';else if(c.glasses==='orig')c.glasses='none'}draw()});
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const s=SCRUBS.find(x=>x.id===b.dataset.s);if(await need(s.p,'elite'))c.scrub=s.id;draw()});
+  app.querySelectorAll('[data-hc]').forEach(b=>b.onclick=async()=>{const o=HAIRC.find(x=>x.id===b.dataset.hc);if(await need(o.p,'elite'))c.hairC=o.id;draw()});
   app.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{c.skinT=b.dataset.sk;draw()});
-  app.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const o=BEARDS.find(x=>x.id===b.dataset.bd);if(await need(o.p))c.beard=o.id;draw()});
+  app.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const o=BEARDS.find(x=>x.id===b.dataset.bd);if(await need(0))c.beard=o.id;draw()});
   app.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{c.hs=b.dataset.hs;if(c.hs!=='orig'&&c.glasses==='orig')c.glasses='thin';draw()});
-  app.querySelectorAll('[data-gl]').forEach(b=>b.onclick=async()=>{const o=[{id:'orig',n:'',p:0},...GLASSES].find(x=>x.id===b.dataset.gl);if(await need(o.p))c.glasses=o.id;draw()});
-  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=async()=>{const t=TRAITS.find(x=>x.id===b.dataset.t);if(await need(t.p))c.trait=t.id;draw()});
-  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{c.name=$('dn').value;if(await need(b.dataset.c!=='tr')){c.cid=b.dataset.c;c.city=CBY[c.cid].cities[0];c.q=''}draw()});
+  app.querySelectorAll('[data-gl]').forEach(b=>b.onclick=async()=>{const o=[{id:'orig',n:'',p:0},...GLASSES].find(x=>x.id===b.dataset.gl);if(await need(0))c.glasses=o.id;draw()});
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=async()=>{const t=TRAITS.find(x=>x.id===b.dataset.t);if(await need(0))c.trait=t.id;draw()});
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{c.name=$('dn').value;if(await need(b.dataset.c!=='tr','pass')){c.cid=b.dataset.c;c.city=CBY[c.cid].cities[0];c.q=''}draw()});
   app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{c.name=$('dn').value;c.city=b.dataset.y;draw()});
   const cs=$('cs');if(cs)cs.oninput=()=>{c.name=$('dn').value;c.q=cs.value;const v=cs.value;draw();const n=$('cs');n.focus();n.setSelectionRange(v.length,v.length)};
   $('nx').onclick=async()=>{
@@ -1044,7 +1145,7 @@ function screenCreate(edit){
 
 /* ============ HASTANE (ANA) ============ */
 function dailyInfo(){const D=S.daily||{day:0,streak:0};const can=D.day!==S.day;const streak=can?(D.day===S.day-1?D.streak:0):D.streak;const amt=Math.round(1500*TIERS[S.hospital.tier].pay*(1+Math.min(streak,6)*.25)/100)*100;return{can,streak,amt}}
-function screenHub(){
+function screenHub(){entApply();
  const h=S.hospital,t=h.tier,per=3+S.extraToday,nr=t<6?TIERS[t+1].req:null,prev=TIERS[t].req;
  const pct=nr?clamp((S.rep-prev)/(nr-prev)*100,0,100):100;setBg(t);
  const ev=[];if(S.ev.kur)ev.push('<span class="chip bad">Kur yüksek</span>');if(S.ev.rakip)ev.push('<span class="chip bad">Rakip kampanya</span>');if(S.ev.zor)ev.push('<span class="chip bad">Su kesintisi</span>');if(S.cheap)ev.push('<span class="chip gold">Muadil malzeme</span>');if(S.extraToday)ev.push(`<span class="chip ok">Viral: +${S.extraToday} hasta</span>`);
@@ -1053,7 +1154,7 @@ function screenHub(){
  if(S.queue.ac==null){S.queue.ac=(left>=2&&S.day>=2&&R()<.22)?1:0;if(S.queue.ac){Q.unshift(genEmergency());while(Q.length>Math.min(left,3))Q.pop();setTimeout(()=>toast('🚑 Acil vaka geldi! Sıranın başına alındı'),400)}}
  weekInit();save();
  const G0=gramInit(),of=S.offers&&S.offers[0],dl=dailyInfo();
- show(`${topHud()}
+ show(`${topHud()}${premBanner()}
  <div class="ahero">${A('hospital_t'+t)?`<img src="${A('hospital_t'+t)}" alt="">`:roomArt(t)}<div class="alive"><b></b>CANLI · ${left} hasta bekliyor</div>
  <button class="athm2" id="athm">Arayüz</button><div class="aring" style="--p:${pct}%"><div><b>%${Math.round(pct)}</b>Kariyer</div></div>
  <div class="ahov"><span class="plate">${TIERS[t].name}</span><span class="chip" style="background:rgba(5,15,18,.7)">${tierStars(t)}</span><span class="chip" style="background:rgba(5,15,18,.7)">${country().flag} ${esc(S.city)}</span><h1>${esc(h.name)}</h1><p>${!nr?'Kariyerinin zirvesindesin':S.rep>=nr?'Kademe hazır · gün sonunda teklif gelecek':`${TIERS[t+1].short} için ${nr} itibar · şu an ${S.rep}`}</p></div></div>
@@ -1154,8 +1255,8 @@ function screenProfile(){
  const G=gramInit(),D=DOCS.find(x=>x.id===S.doc.look);
  const cnt={};S.gram.posts.forEach(po=>{if(po.op)cnt[po.op]=(cnt[po.op]||0)+1});
  const hl=Object.keys(OPS).filter(k=>cnt[k]).map(k=>`<div class="hl"><span>${(S.gram.posts.find(po=>po.op===k&&po.kind==='ba')||{}).a?`<img src="${A(S.gram.posts.find(po=>po.op===k&&po.kind==='ba').a)}" alt="">`:IC.steth}</span><em>${OPS[k].name.split(' ')[0]}</em></div>`).join('');
- show(`<div class="gram"><div class="gtop"><b>${esc(G.handle)}</b><span class="vf">✓</span><i></i><button id="gadd" aria-label="Gönderi paylaş">${IC.plus}</button><button id="gmenu" aria-label="Menü">${IC.menu}</button></div>
- <div class="ghead"><div class="gav">${docAvatar(S.doc,'lg')}</div><div class="gst"><div><b>${G.posts.length}</b><span>gönderi</span></div><div><b>${kfmt(G.followers)}</b><span>takipçi</span></div><div><b>${kfmt(G.following)}</b><span>takip</span></div></div></div>
+ show(`<div class="gram"><div class="gtop"><b>${esc(G.handle)}</b>${vTick()?'<span class="vf">✓</span>':'<button class="vfbuy" data-store="pass">Mavi tik al</button>'}<i></i><button id="gadd" aria-label="Gönderi paylaş">${IC.plus}</button><button id="gmenu" aria-label="Menü">${IC.menu}</button></div>
+ <div class="ghead"><div class="gav${eliteOn()?' elite':''}">${docAvatar(S.doc,'lg')}</div><div class="gst"><div><b>${G.posts.length}</b><span>gönderi</span></div><div><b>${kfmt(G.followers)}</b><span>takipçi</span></div><div><b>${kfmt(G.following)}</b><span>takip</span></div></div></div>
  <div class="gbio"><b>${docTitle()} ${esc(shortName())}</b><span class="cat">Plastik Cerrah · ${TIERS[S.hospital.tier].name}</span><p>${esc(G.bio).replace(/\n/g,'<br>')}</p><span class="loc">📍 ${esc(S.hospital.name)}, ${esc(S.city)}</span><span class="small mut">${S.totalOps} ameliyat · ${avgStars().toFixed(1)}★ hasta puanı</span></div>
  <div class="gbtns"><button id="gedit">Profili düzenle</button><button id="gnew">Gönderi paylaş</button><button id="glook">Görünüm</button></div>
  ${hl?`<div class="ghl">${hl}</div>`:''}
@@ -1165,7 +1266,7 @@ function screenProfile(){
  $('gadd').onclick=$('gnew').onclick=postPicker;$('glook').onclick=()=>screenCreate(true);
  $('gedit').onclick=async()=>{const v=await new Promise(res=>{modalEl.innerHTML=`<div class="mbg"><div class="mbox"><div class="ribbon gold">Profili düzenle</div><label class="field">Kullanıcı adı<input id="gh" maxlength="24" value="${esc(G.handle)}"></label><label class="field" style="margin-top:10px">Biyografi<textarea id="gb" rows="4" maxlength="150">${esc(G.bio)}</textarea></label><div class="mbtns"><button class="btn ghost" data-x="0">Vazgeç</button><button class="btn gold" data-x="1">Kaydet</button></div></div></div>`;modalEl.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const r=b.dataset.x==='1'?[$('gh').value,$('gb').value]:null;modalEl.innerHTML='';res(r)})});
   if(v){G.handle=(v[0].trim()||G.handle).replace(/\s+/g,'.');G.bio=v[1].trim();save();screenProfile()}};
- $('gmenu').onclick=async()=>{const v=await modal({title:'Menü',body:`<p>${esc(S.name)} · Gün ${S.day}</p>`,buttons:[{label:'Kapat',cls:'ghost',val:0},{label:'Ana menü',val:1}]});if(v===1){save();screenMenu()}else if(v===2){await premiumModal();screenProfile()}};
+ $('gmenu').onclick=async()=>{const v=await modal({title:'Menü',body:`<p>${esc(S.name)} · Gün ${S.day}</p>`,buttons:[{label:'Kapat',cls:'ghost',val:0},{label:'👑 Premium',cls:'gold',val:2},{label:'Ana menü',val:1}]});if(v===1){save();screenMenu()}else if(v===2){await openStore('');screenProfile()}};
  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>postView(G.posts[+b.dataset.p]))}
 
 
@@ -1688,7 +1789,7 @@ function runPhase(p,ph,idx,done){
  <div class="ctl" id="ctl"></div><button class="btn ghost block" id="fin">${idx<ph.length-1?'Aşamayı Bitir':'Ameliyatı Bitir'}</button>`);
  let over=false;const t0=performance.now();let bAt=id==='main'&&((t===1&&R()<.6)||(t===2&&R()<.2))?rnd(3,total-5):-1;
  let crAt=id==='main'&&bAt<0&&total>12&&R()<(.16+t*.03)?rnd(5,total-6):-1,crPen=0,crOk=false,crT=null,crOn=false;const CRS=pick([['Kanama başladı!','Koter uygula'],['Tansiyon düşüyor!','Sıvı ve adrenalin ver'],['Hasta kıpırdadı!','Anesteziyi derinleştir']]);
- const crShow=()=>{const room=document.querySelector('.room');if(!room)return;crOn=true;const d=document.createElement('div');d.className='crisis';d.id='crz';d.innerHTML=`<b>⚠ ${CRS[0]}</b><button id="crb">${CRS[1]}</button><i><u></u></i>`;room.appendChild(d);
+ const crShow=()=>{const room=document.querySelector('.room');if(!room)return;if(eliteOn()&&S.shDay!==S.day){S.shDay=S.day;p.crisis=1;crOk=true;flash&&flash('👑 Kriz kalkanı','#f0c46c');toast('👑 Kriz kalkanı devrede: '+CRS[0].replace('!','')+' kendiliğinden kontrol altına alındı');return}crOn=true;const d=document.createElement('div');d.className='crisis';d.id='crz';d.innerHTML=`<b>⚠ ${CRS[0]}</b><button id="crb">${CRS[1]}</button><i><u></u></i>`;room.appendChild(d);
   $('crb').onclick=()=>{if(!crOn)return;crOn=false;crOk=true;clearTimeout(crT);d.remove();p.crisis=1;flash&&flash('Kriz kontrol altında','#5fe0a6');toast('Kriz kontrol altında · +3')};
   crT=setTimeout(()=>{if(!crOn)return;crOn=false;crPen=15;p.crisis=2;d.remove();toast('Krize geç kalındı · skor −15')},3400)};
  const end=()=>{if(over)return;over=true;BPL=null;clearInterval(iv);clearTimeout(crT);if(crOn){crOn=false;crPen=15;p.crisis=2}mg.stop&&mg.stop();done({id,label:id==='main'?MAINLBL[p.op]:PHASEINFO[id].t,score:clamp(mg.result()-crPen+(crOk?3:0),0,100)})};
@@ -1711,7 +1812,7 @@ function finishOp(p,res){pbAssign(p);
  let st=v>=90?5:v>=78?4:v>=62?3:v>=45?2:1;
  if(p.flags.unreal&&R()<.55){st=Math.max(1,st-2);notes.push(['badn','Hasta istediğini aldı ama aynada kendini tanıyamıyor. Gerçekçi olmayan beklentiler pişmanlık getirdi.'])}
  if(p.miscomm)notes.push(['badn','Tercüman yoktu ve istek yanlış anlaşıldı! Hasta aslında başka bir şey istiyordu.']);
- const money=Math.round(p.price*(S.cheap?1.15:1))-p.transCost;
+ const money=Math.round(p.price*(S.cheap?1.15:1)*(eliteOn()?1.25:1))-p.transCost;if(eliteOn())notes.push(['good','👑 Elit Cerrah bonusu: bu ameliyattan %25 fazla kazandın.']);
  let rep=Math.round((st-2.6)*6*(1+.15*(t-1))*(1+OPS[p.op].diff*.12)*(S.equip.pr&&st>=4?1.3:1));
  if(p.flags.ethical){rep+=4;notes.push(['good','Dürüst danışmanlık: hasta sana güvendi. İtibar +4.'])}
  if(p.flags.fenomen){const k=Math.round(Math.log10(p.flags.fenomen)*6*(p.priceType==='free'?2:1)*(trait('yildiz')?1.5:1));
@@ -2047,11 +2148,11 @@ function clinicDay(){const C=S.clinic;if(!C)return null;const st=C.staff,rm=C.ro
  C.rating=clamp(C.rating+(tgt-C.rating)*.3+rnd(-.12,.12),1,5);
  S.money+=net;C.total+=net;if(st.sosyal)gramInit().followers+=Math.round(60+40*C.lvl);
  const r={day:S.day,n:n+laz,net,closed:!st.asistan};C.log.unshift(r);C.log=C.log.slice(0,6);return r}
-function clinicTile(){const C=S.clinic,ok=S.rep>=CLREQ.rep;
+function clinicTile(){const C=S.clinic,ok=S.rep>=CLREQ.rep||passOn();
  if(C){const l=C.log[0];return `<button class="tile2 wide" id="tcl">${I('<path d="M3 21h18M5 21V8l7-4 7 4v13M10 21v-5h4v5M12 9v4M10 11h4"/>')}<b>${esc(C.name)}</b><span>${CLVL[C.lvl].n} · ★ ${C.rating.toFixed(1)}${l?` · dün ${l.net>=0?'+':''}${fmt(l.net)}`:''}</span></button>`}
  return `<button class="tile2 wide ${ok?'':'lk'}" id="tcl">${I('<path d="M3 21h18M5 21V8l7-4 7 4v13M10 21v-5h4v5M12 9v4M10 11h4"/>')}<b>Kendi kliniğini aç</b><span>${ok?`Hazırsın · ${fmt(CLREQ.money)} yatırım`:`${CLREQ.rep} itibar gerekli · şu an ${S.rep}`}</span></button>`}
 async function openClinic(){if(S.clinic)return screenClinic();
- if(S.rep<CLREQ.rep){await modal({title:'Kendi kliniğin',body:`Kendi kliniğini açmak için en az <b>${CLREQ.rep} itibar</b> ve <b>${fmt(CLREQ.money)}</b> sermaye gerekiyor.<br><br>Klinik sen hastanede çalışırken asistan doktorlarınla para kazanır. Personeli, odaları ve fiyat politikasını sen belirlersin.<br><br><span class="small mut">Şu an: ${S.rep} itibar · ${fmt(S.money)}</span>`});return}
+ if(S.rep<CLREQ.rep&&!passOn()){await modal({title:'Kendi kliniğin',body:`Kendi kliniğini açmak için en az <b>${CLREQ.rep} itibar</b> ve <b>${fmt(CLREQ.money)}</b> sermaye gerekiyor.<br><br>Klinik sen hastanede çalışırken asistan doktorlarınla para kazanır. Personeli, odaları ve fiyat politikasını sen belirlersin.<br><br><span class="small mut">Şu an: ${S.rep} itibar · ${fmt(S.money)}</span>`});return}
  if(S.money<CLREQ.money){await modal({title:'Sermaye yetersiz',body:`Kliniği açmak için ${fmt(CLREQ.money)} gerekiyor. Şu an ${fmt(S.money)} var.`});return}
  const nm0=shortName().split(' ').slice(-1)[0];const f=await clinicForm({name:nm0+' Estetik',title:'Kliniğini kur',btn:'Kliniği aç',cost:CLREQ.money});
  if(!f)return;if(S.money<CLREQ.money)return;S.money-=CLREQ.money;S.clinic={name:f.name,semt:f.semt,st:f.st,lvl:1,staff:{asistan:1,hemsire:1,resepsiyon:0,sosyal:0},rooms:{},price:'std',rating:3.6+STIER[f.st].r,opened:S.day,total:0,log:[]};save();setNav('clinic');celebrate('Kliniğin açıldı!');screenClinic()}
@@ -2078,7 +2179,8 @@ window.__fx=()=>({openClinic,endDay,weekEnd,specialEvent,dayEvent,pbImage});
 function patientDone(){S.pIdx++;save();if(S.pIdx>=3+S.extraToday)endDay();else screenHub()}
 async function endDay(){
  const L=S.dayLog,CR=clinicDay();
- await modal({title:`Gün ${S.day} bitti`,body:`<div style="display:grid;gap:8px"><div class="line"><span>Ameliyat</span><span>${L.n}${L.cl?` <small class="mut">(${L.cl} klinik hastası)</small>`:''}</span></div><div class="line"><span>Kazanç</span><span class="${L.money>=0?'pos':'neg'}">${fmt(L.money)}</span></div><div class="line"><span>İtibar değişimi</span><span class="${L.rep>=0?'pos':'neg'}">${L.rep>=0?'+':''}${L.rep}</span></div><div class="line"><span>Genel puan</span><span>${starStr(Math.round(avgStars()))}</span></div>${CR?`<div class="line"><span>${esc(S.clinic.name)}</span><span class="${CR.net>=0?'pos':'neg'}">${CR.closed?'Kapalı · ':CR.n+' hasta · '}${CR.net>=0?'+':''}${fmt(CR.net)}</span></div>`:''}<div class="line"><span>Şehir ligi</span><span>${myRank()}. sıra · ${weekInit().pts} puan</span></div></div>`,buttons:[{label:'Eve git',val:1}]});
+ const dv=await modal({title:`Gün ${S.day} bitti`,body:`<div style="display:grid;gap:8px"><div class="line"><span>Ameliyat</span><span>${L.n}${L.cl?` <small class="mut">(${L.cl} klinik hastası)</small>`:''}</span></div><div class="line"><span>Kazanç</span><span class="${L.money>=0?'pos':'neg'}">${fmt(L.money)}</span></div><div class="line"><span>İtibar değişimi</span><span class="${L.rep>=0?'pos':'neg'}">${L.rep>=0?'+':''}${L.rep}</span></div><div class="line"><span>Genel puan</span><span>${starStr(Math.round(avgStars()))}</span></div>${CR?`<div class="line"><span>${esc(S.clinic.name)}</span><span class="${CR.net>=0?'pos':'neg'}">${CR.closed?'Kapalı · ':CR.n+' hasta · '}${CR.net>=0?'+':''}${fmt(CR.net)}</span></div>`:''}<div class="line"><span>Şehir ligi</span><span>${myRank()}. sıra · ${weekInit().pts} puan</span></div></div>`,buttons:ADS.canReward()&&L.money>0?[{label:'Eve git',cls:'ghost',val:1},{label:'▶ Reklam izle · 2x kazanç',cls:'gold',val:2}]:[{label:'Eve git',val:1}]});
+ if(dv===2){const ok=await ADS.reward();if(ok){S.money+=L.money;save();celebrate('Kazanç 2 katına çıktı · +'+fmt(L.money))}}else await ADS.inter();
  const last=S.stars.slice(-5),t=S.hospital.tier;
  if(t>1&&last.length>=5&&last.reduce((a,b)=>a+b,0)/5<2.2){const nh=hospitalFor(S.country,S.city,t-1);S.hospital=nh;S.stars=[3,3];S.offers=[];S.hospitals=(S.hospitals||1)+1;
   await modal({title:'Sözleşmen feshedildi',top:art(t-1),body:`Son ameliyatlardaki şikayetler yönetimi kızdırdı. Yeni görev yerin: <b>${esc(nh.name)}</b>. Duvarlar biraz daha çatlak, ama toparlanabilirsin.`,buttons:[{label:'Yutkun ve devam et',val:1}]})}
@@ -2088,6 +2190,7 @@ async function endDay(){
  loveEndDay();{const L=lifeInit();L.energy=HOMES[L.home].rest;L.mood=clamp(L.mood-6+Math.round(prestige()/10),0,100);L.act={}}
  S.day++;S.pIdx=0;S.extraToday=S.extraNext+(G0.followers>=50000?2:G0.followers>=20000?1:0);S.extraNext=0;if(gf>0)toast('Glowgram: +'+kfmt(gf)+' takipçi');S.dayLog={money:0,rep:0,n:0};if(S.ev.kur)S.ev.kur--;S.ev.rakip=0;S.ev.zor=0;save();
  await weekIntro();
+ if(S.day===4&&!ENT.offer4&&!(passOn()&&eliteOn())){ENT.offer4=1;entSave();await openStore(passOn()?'elite':'pass')}
  let moved=false;const fr=S.offers.filter(o=>o.fresh).sort((a,b)=>b.h.tier-a.h.tier);S.offers.forEach(o=>o.fresh=false);
  if(fr.length){const v=await offerReveal(fr[0]);if(v==='accept'){await acceptOffer(fr[0]);moved=true}}
  await dayEvent();save();if(!moved)screenHub()}
@@ -2116,17 +2219,17 @@ async function dayEvent(){
 /* ============ KARİYER ============ */
 function screenCareer(){
  const cur=S.hospital.tier;setBg(cur);
- const offers=S.offers.map(o=>{const lk=o.abroad&&!premium,c=CBY[o.h.country];
+ const offers=S.offers.map(o=>{const lk=o.abroad&&!passOn(),c=CBY[o.h.country];
   return `<div class="glass item"><div>${art(o.h.tier)}</div><div>${tierStars(o.h.tier)}<h3>${esc(o.h.name)}</h3><div class="small mut">${c.flag} ${esc(o.h.city)} · ${TIERS[o.h.tier].name} · ücret ×${TIERS[o.h.tier].pay}<br>İmza bonusu ${fmt(o.bonus)} · ${o.exp-S.day} gün geçerli</div>
   <div class="acts">${lk?`<button class="btn gold" data-pr="1">Premium ile kabul et</button>`:`<button class="btn" data-ok="${o.id}">Kabul et</button>`}<button class="btn ghost" data-no="${o.id}">Reddet</button></div></div></div>`}).join('');
  const ladder=[1,2,3,4,5,6].map(t=>{const h=hospitalFor(S.country,maxTier(S.country,S.city)>=t?S.city:(S.country==='tr'?'İstanbul':S.city),t);const st=t<cur?'Geçildi':t===cur?'Şu an buradasın':S.rep>=TIERS[t].req?'Teklif bekleniyor':`${TIERS[t].req} itibar gerekli`;
   return `<div class="glass item ${t===cur?'cur':''} ${t>cur&&S.rep<TIERS[t].req?'locked':''}"><div>${art(t)}</div><div>${tierStars(t)}<h3>${TIERS[t].name}</h3><div class="small mut">${esc(h.name)}<br><b style="color:${t===cur?'var(--rose2)':'inherit'}">${st}</b></div></div></div>`}).join('');
- const world=Object.entries(WORLD_TOP).slice(0,10).map(([c,n],wi)=>{const co=COUNTRIES.find(x=>x.cities.includes(c)),lk=co.id!=='tr'&&!premium;return `<div class="line small wt-r"><em class="wt-k">${String(wi+1).padStart(2,'0')}</em><span class="wt-n">${co.flag} ${esc(n)}</span><span class="mut wt-c">${lk?'<span class="lock">PREMIUM</span>':esc(c)}</span></div>`}).join('');
+ const world=Object.entries(WORLD_TOP).slice(0,10).map(([c,n],wi)=>{const co=COUNTRIES.find(x=>x.cities.includes(c)),lk=co.id!=='tr'&&!passOn();return `<div class="line small wt-r"><em class="wt-k">${String(wi+1).padStart(2,'0')}</em><span class="wt-n">${co.flag} ${esc(n)}</span><span class="mut wt-c">${lk?'<span class="lock">PREMIUM</span>':esc(c)}</span></div>`}).join('');
  show(`${topHud()}<div class="banner">${bgImg('office_bg',art(Math.min(6,S.hospital.tier+1)))}<div class="bo"><h2>Kariyer</h2><p>Hedef: dünyanın en iyi hastanelerinden birinde çalışmak.</p></div></div> <div class="sec"><h3>Teklifler</h3>${offers||'<div class="glass mut small">Şimdilik teklif yok. İtibarın bir sonraki kademe sınırını geçtiğinde gün sonunda teklifler gelir.</div>'}</div>
  <div class="sec"><h3>Kendi kliniğin</h3><div class="grid2">${clinicTile()}</div></div>
  <div class="sec"><h3>Kariyer basamakları</h3><div class="list">${ladder}</div></div>
  <div class="sec wtop"><div class="wt-head"><small>Global Sıralama · ${new Date().getFullYear()}</small><h3><i>Dünyanın en iyi</i><b>10</b><span>Estetik Enstitüsü</span></h3><p>Zirvedeki klinikler. Bir gün senin adın da burada.</p></div><div class="glass wt-l" style="display:grid;gap:0">${world}</div></div>`,'career');
- app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>premiumModal().then(screenCareer));$('tcl').onclick=openClinic;
+ app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>openStore('pass').then(screenCareer));{const pc=document.createElement('button');pc.className='pbar';pc.innerHTML=`<span class="cr">✈️</span><div><b>Dünya Pasaportu</b><span>${passOn()?'Şehir değiştir, istediğin yerde klinik aç':'Seul, New York, Londra, Dubai… istediğin şehirde kariyer'}</span></div><em>${passOn()?'AÇ':'KİLİTLİ'}</em>`;pc.onclick=()=>passOn()?screenPassport():openStore('pass').then(()=>passOn()&&screenPassport());const hd=app.querySelector('.ghud');if(hd)hd.after(pc)}$('tcl').onclick=openClinic;
  app.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{S.offers=S.offers.filter(o=>o.id!=b.dataset.no);save();screenCareer()});
  app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const o=S.offers.find(x=>x.id==b.dataset.ok);const v=await offerReveal(o);if(v==='accept')await acceptOffer(o);else screenCareer()})}
 async function acceptOffer(o){
@@ -2134,7 +2237,7 @@ async function acceptOffer(o){
  await modal({title:o.h.tier===6?'Dünyanın zirvesindesin!':'Yeni hastanene hoş geldin',top:roomArt(o.h.tier),body:o.h.tier===6?`<b>${esc(o.h.name)}</b> artık senin. Dünyanın en iyi estetik enstitülerinden birindesin. Her ameliyat manşet.`:`<b>${esc(o.h.name)}</b> kapılarını açtı. İmza bonusu ${fmt(o.bonus)} hesabına yattı.`,buttons:[{label:'Göreve başla',val:1}]});
  screenHub()}
 function offerReveal(o){
- const cur=S.hospital,c=CBY[o.h.country],lk=o.abroad&&!premium;
+ const cur=S.hospital,c=CBY[o.h.country],lk=o.abroad&&!passOn();
  const conf=Array.from({length:46},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%12)*.12}s;animation-duration:${2.2+(i%5)*.35}s;background:${['#ffd56b','#fff3c9','#ff9db1','#5fe0a6','#e0ab4a'][i%5]};transform:rotate(${i*31}deg)"></i>`).join('');
  return new Promise(res=>{modalEl.innerHTML=`<div class="ofr"><div class="ofbg">${roomArt(o.h.tier)}</div><div class="conf">${conf}</div><div class="ofin">
   <div class="seal">✉</div><div class="ofk">YENİ İŞ TEKLİFİ</div><h1 class="ofh">${esc(o.h.name)}</h1><div class="ofs">${tierStars(o.h.tier)}<span>${c.flag} ${esc(o.h.city)}</span></div>
@@ -2145,10 +2248,10 @@ function offerReveal(o){
   <div class="ofbt"><button class="btn ghost" id="ofl">Daha sonra</button><button class="btn gold huge" id="ofa">${lk?'Premium ile imzala':'Sözleşmeyi imzala'}</button></div></div></div>`;
   let st=performance.now();const tgt=o.bonus;const tick=()=>{const k=Math.min(1,(performance.now()-st-900)/1200);if(k>0&&$('obn'))$('obn').textContent=fmt(Math.round(tgt*(1-Math.pow(1-k,3))));if(k<1&&$('obn'))requestAnimationFrame(tick)};requestAnimationFrame(tick);
   $('ofl').onclick=()=>{modalEl.innerHTML='';res('later')};
-  $('ofa').onclick=async()=>{if(lk){await premiumModal();if(!premium){offerReveal(o).then(res);return}}const pth=$('sgp');pth.classList.add('go');$('ofa').disabled=true;setTimeout(()=>{modalEl.innerHTML='';res('accept')},1300)}})}
+  $('ofa').onclick=async()=>{if(lk){await openStore('pass');if(!passOn()){offerReveal(o).then(res);return}}const pth=$('sgp');pth.classList.add('go');$('ofa').disabled=true;setTimeout(()=>{modalEl.innerHTML='';res('accept')},1300)}})}
 
 /* ============ EKİPMAN ============ */
-function topHud(){const t=S.hospital.tier,nr=t<6?TIERS[t+1].req:null,pv=TIERS[t].req,pc=nr?clamp((S.rep-pv)/(nr-pv),0,1):1;return `<div class="ghud"><div class="lvl" style="--p:${Math.round(pc*360)}deg">${docAvatar(S.doc)}<b>${t}</b></div><div class="grow"><div class="gname">${docTitle()} ${esc(shortName())}</div><div class="caps"><button class="cap" data-go="shop"><i>₺</i>${fmt(S.money)}<em>+</em></button><span class="cap"><i class="gem">★</i>${S.rep}</span><span class="cap"><i class="cal">${S.day}</i>Gün</span></div></div></div>`}
+function topHud(){const t=S.hospital.tier,nr=t<6?TIERS[t+1].req:null,pv=TIERS[t].req,pc=nr?clamp((S.rep-pv)/(nr-pv),0,1):1;return `<div class="ghud"><div class="lvl${eliteOn()?' elite':''}" style="--p:${Math.round(pc*360)}deg">${docAvatar(S.doc)}<b>${t}</b></div><div class="grow"><div class="gname">${docTitle()} ${esc(shortName())}</div><div class="caps"><button class="cap prem" data-store="${eliteOn()?'elite':''}"><i>👑</i>${eliteOn()?'ELİT':'PREMIUM'}</button><button class="cap" data-go="shop"><i>₺</i>${fmt(S.money)}<em>+</em></button><span class="cap"><i class="gem">★</i>${S.rep}</span><span class="cap"><i class="cal">${S.day}</i>Gün</span></div></div></div>`}
 let shopTab='c';
 function screenShop(){
  const k=S.ev.kur?1.25:1,list=EQUIP.filter(e=>e.cat===shopTab);
@@ -3115,6 +3218,59 @@ body[data-ui="oyun"] .lsell b{color:#1d8a6a}
 button,[data-go],[onclick],.lcard,.apc,.tile2{cursor:pointer;touch-action:manipulation}
 #errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3122e;color:#fff;font:12px/1.4 -apple-system,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto}
 .mbg.noanim,.mbg.noanim>*{animation:none!important}
+
+#store{position:fixed;inset:0;z-index:85;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 55% at 50% 0,#3d3010 0,#0b1d21 48%,#061215 100%);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));animation:fi .2s;font-family:Manrope,system-ui,sans-serif}
+#store .st-in{max-width:460px;margin:0 auto}
+#store .st-top{display:flex;justify-content:space-between;align-items:center}
+#store .st-x{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:0;color:#fff;font-size:18px}
+#store .st-hero{text-align:center;margin:0 0 22px}
+#store .st-hero .cr{font-size:44px;filter:drop-shadow(0 8px 18px rgba(240,196,108,.55))}
+#store .st-hero h2{margin:2px 0 4px;font:800 30px Sora,sans-serif;letter-spacing:.12em;background:linear-gradient(180deg,#fff6d8,#f0c46c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#store .st-hero p{margin:0;color:#d8cba7;font-size:14px}
+#store .sp{overflow:visible!important;position:relative;border-radius:20px;padding:20px 16px 16px;margin-bottom:18px;background:linear-gradient(170deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid rgba(240,196,108,.3)}
+#store .sp.hero{border:1.5px solid #f0c46c;background:linear-gradient(170deg,rgba(240,196,108,.2),rgba(240,196,108,.04));box-shadow:0 22px 50px rgba(0,0,0,.45)}
+#store .focus{box-shadow:0 0 0 3px #fff3cf,0 22px 50px rgba(0,0,0,.45)!important}
+#store .sp-rb{position:absolute;top:-11px;left:16px;padding:4px 11px;border-radius:99px;background:linear-gradient(180deg,#ffe49a,#e0a83c);color:#3a2600;font:800 10.5px Manrope,sans-serif;letter-spacing:.14em}
+#store .sp-h{display:flex;align-items:center;gap:12px}
+#store .sp-ic{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:rgba(240,196,108,.16);flex:none}
+#store .sp-h b{display:block;font:800 18px Sora,sans-serif;color:#fff;line-height:1.2}
+#store .sp-h small{color:#cdbf9c;font-size:12.5px}
+#store .sp-pr{margin-left:auto;text-align:right;font:800 18px Sora,sans-serif;color:#f0c46c;white-space:nowrap}
+#store .sp-pr small{display:block;font:600 11px Manrope,sans-serif;color:#b1a27c}
+#store ul{list-style:none;padding:0;margin:16px 0;display:grid;gap:9px}
+#store li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:#f1e8d2;line-height:1.38}
+#store li i{flex:none;width:20px;height:20px;border-radius:50%;background:#f0c46c;color:#2a1d00;display:grid;place-items:center;font:800 12px Manrope,sans-serif;font-style:normal;margin-top:1px}
+#store li b{color:#fff}
+#store .buy{width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffe49a,#e0a83c);color:#2a1d00;font:800 16px Manrope,sans-serif;box-shadow:0 10px 22px rgba(224,168,60,.35)}
+#store .buy:disabled{opacity:.7}
+#store .buy.own{background:rgba(95,224,166,.14);color:#5fe0a6;box-shadow:none;border:1px solid rgba(95,224,166,.5);opacity:1}
+#store .sp-mg{display:block;margin:10px auto 0;background:none;border:0;color:#d8cba7;text-decoration:underline;font:700 13px Manrope,sans-serif}
+#store .fine{font-size:11px;color:#9d937b;margin:12px 0 0;line-height:1.45}
+#store .st-sec{font:800 12px Manrope,sans-serif;letter-spacing:.24em;color:#d8cba7;margin:26px 4px 14px}
+#store .sp-coins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#store .sp-coin{overflow:visible!important;position:relative;border-radius:18px;padding:18px 12px 12px;text-align:center;background:linear-gradient(170deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid rgba(240,196,108,.3)}
+#store .sp-coin.best{border-color:#f0c46c}
+#store .sp-coin .sp-rb{left:50%;transform:translateX(-50%);white-space:nowrap;color:#3a2600!important;font-size:10.5px!important}
+#store .sp-coin .ci{font-size:36px}
+#store .sp-coin b{display:block;font:800 21px Sora,sans-serif;color:#fff;margin:4px 0 0}
+#store .sp-coin span{font-size:12.5px;color:#cdbf9c}
+#store .sp-coin .buy{margin-top:12px;min-height:44px;font-size:15px}
+#store .st-foot{text-align:center;margin-top:22px;display:grid;gap:10px}
+#store .st-foot button{background:none;border:0;color:#d8cba7;font:700 14px Manrope,sans-serif;text-decoration:underline}
+#store .st-foot .lk{font-size:12px;color:#8e8670}#store .st-foot a{color:#d8cba7}
+.cap.prem{border-color:#f0c46c!important;background:linear-gradient(180deg,#4a380c,#1d1604)!important;color:#ffe49a!important;padding:0 12px 0 3px}
+.cap.prem i{background:linear-gradient(180deg,#ffe49a,#e0a83c)!important;color:#2a1d00!important;font-style:normal}
+.pbar{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:1.5px solid rgba(240,196,108,.75);background:linear-gradient(100deg,#3b2d0d,#1a2a22 70%);color:#fff;text-align:left;box-shadow:0 10px 26px rgba(0,0,0,.35);cursor:pointer;font-family:Manrope,sans-serif}
+.pbar .cr{font-size:28px;flex:none}.pbar div{min-width:0}.pbar b{display:block;font:800 15.5px Sora,sans-serif;color:#ffe49a}.pbar div span{display:block;font-size:12.5px;color:#eadfc4;line-height:1.35}
+.pbar em{margin-left:auto;flex:none;font-style:normal;font:800 11.5px Manrope,sans-serif;letter-spacing:.08em;padding:8px 12px;border-radius:99px;background:linear-gradient(180deg,#ffe49a,#e0a83c);color:#2a1d00}
+.lvl.elite{background:conic-gradient(#ffe49a,#e0a83c,#fff3cf,#e0a83c,#ffe49a)!important;box-shadow:0 0 0 2px #f0c46c,0 0 20px rgba(240,196,108,.65)!important}
+.gav.elite .dava{box-shadow:0 0 0 3px #f0c46c,0 0 18px rgba(240,196,108,.65)!important}
+.vfbuy{margin-left:6px;font:700 11px Manrope,sans-serif;color:#4db5ff;border:1px solid #4db5ff;border-radius:99px;padding:3px 9px;background:none;white-space:nowrap}
+.pp-hero{text-align:center;margin:4px 0 16px}.pp-hero .cr{font-size:40px}.pp-hero h2{margin:4px 0;font:800 26px Sora,sans-serif;color:#ffe49a}.pp-hero p{margin:0;font-size:14px;opacity:.85}
+.pp-c{margin-bottom:12px}.pp-c h3{margin:0 0 10px;font:800 17px Sora,sans-serif}
+.pp-cities{display:flex;flex-wrap:wrap;gap:8px}.pp-cities button{padding:9px 14px;border-radius:99px;border:1px solid rgba(240,196,108,.55);background:rgba(240,196,108,.1);color:inherit;font:700 14px Manrope,sans-serif}.pp-cities button.on{background:#f0c46c;color:#2a1d00}
+.sw .lock{font-size:8px!important;padding:1px 3px!important}
+.btn.mprem,body[data-ui] .btn.mprem{background:linear-gradient(180deg,#ffe49a,#e0a83c)!important;color:#2a1d00!important;border:0!important;box-shadow:0 10px 24px rgba(224,168,60,.35)!important;font-weight:800!important}
 </style>
 </body>
 </html>
