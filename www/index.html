@@ -565,35 +565,38 @@ const capP=n=>{try{const C=window.Capacitor;return (C.Plugins&&C.Plugins[n])||(C
 const PIDB='com.gulergamestudios.estetikcerrah.';
 const PRODS={elite:{id:PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+'pasaport',t:'inapp',pr:'₺299,99'},noads:{id:PIDB+'reklamsiz',t:'inapp',pr:'₺99,99'},c1:{id:PIDB+'para_1m',t:'inapp',pr:'₺99,99',cons:1},c2:{id:PIDB+'para_2m',t:'inapp',pr:'₺149,99',cons:1}};
 const pkey=id=>Object.keys(PRODS).find(k=>PRODS[k].id===id);
-const IAP={np:null,
- async init(){if(!NATIVE)return;const NP=capP('NativePurchases');if(!NP)return;this.np=NP;
-  try{const a=await NP.getProducts({productIdentifiers:Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),productType:'inapp'});(a.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k){PRODS[k].ok=1;if(x.priceString)PRODS[k].pr=x.priceString}})}catch(e){}
-  try{const b=await NP.getProducts({productIdentifiers:[PRODS.elite.id],productType:'subs'});(b.products||[]).forEach(x=>{PRODS.elite.ok=1;if(x.priceString)PRODS.elite.pr=x.priceString})}catch(e){}
-  try{NP.addListener('transactionUpdated',tx=>{const k=tx&&pkey(tx.productIdentifier);if(k&&!PRODS[k].cons)this.grant(k,tx);if(tx&&tx.transactionId&&tx.needsFinish)NP.finishTransaction({transactionId:tx.transactionId}).catch(()=>{})})}catch(e){}
+const RC_KEY='appl_zLkSOXAhvWiZmBWAINLtXdcdUtr';
+const IAP={np:null,sp:{},
+ entFrom(ci){if(!ci||!ci.entitlements)return;const A=ci.entitlements.active||{};
+  if(A.noads)ENT.noads=true;if(A.pass)ENT.pass=true;
+  if(A.elite){ENT.elite=true;ENT.eliteExp=A.elite.expirationDate?Date.parse(A.elite.expirationDate):0}else{ENT.elite=false;ENT.eliteExp=0}
+  entSave();entApply()},
+ async init(){if(!NATIVE)return;const P=capP('Purchases');if(!P)return;
+  try{await P.configure({apiKey:RC_KEY})}catch(e){return}this.np=P;
+  const load=async(ids,type)=>{try{const r=await P.getProducts({productIdentifiers:ids,type});(r.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k){this.sp[k]=x;PRODS[k].ok=1;if(x.priceString)PRODS[k].pr=x.priceString}})}catch(e){}};
+  await load(Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),'NON_SUBSCRIPTION');
+  await load([PRODS.elite.id],'SUBSCRIPTION');
+  try{P.addCustomerInfoUpdateListener(ci=>this.entFrom(ci))}catch(e){}
   await this.refresh()},
- async refresh(){if(!this.np)return;try{const r=await this.np.getPurchases({onlyCurrentEntitlements:true});const P=(r&&r.purchases)||[];
-  const has=id=>P.some(t=>t.productIdentifier===id&&!t.revocationDate);
-  if(has(PRODS.noads.id))ENT.noads=true;if(has(PRODS.pass.id))ENT.pass=true;
-  const subs=P.filter(t=>t.productIdentifier===PRODS.elite.id&&!t.revocationDate).map(t=>({t,e:t.expirationDate?Date.parse(t.expirationDate):0})).sort((a,b)=>b.e-a.e);
-  if(subs.length){const x=subs[0];ENT.elite=x.t.isActive!==false&&(!x.e||x.e>Date.now());ENT.eliteExp=x.e}else{ENT.elite=false;ENT.eliteExp=0}
-  entSave();entApply()}catch(e){}},
+ async refresh(){if(!this.np)return;try{const r=await this.np.getCustomerInfo();this.entFrom(r&&r.customerInfo)}catch(e){}},
  grant(k,tx){const id=tx&&tx.transactionId;if(id&&ENT.tx.includes(id))return;if(id){ENT.tx.push(id);ENT.tx=ENT.tx.slice(-80)}
   const add=m=>{if(S)S.money+=m;else ENT.pend=(ENT.pend||0)+m};
   if(k==='noads'){ENT.noads=true;add(300000)}
   if(k==='pass')ENT.pass=true;
-  if(k==='elite'){ENT.elite=true;ENT.eliteExp=tx&&tx.expirationDate?Date.parse(tx.expirationDate):Date.now()+31*864e5}
+  if(k==='elite'){ENT.elite=true;if(!ENT.eliteExp||ENT.eliteExp<Date.now())ENT.eliteExp=Date.now()+31*864e5}
   if(k==='c1')add(1000000);if(k==='c2')add(2000000);
   entSave();entApply();if(S)save()},
- async buy(k){const P=PRODS[k];
+ async buy(k){
   if(!this.np){if(window.__FAKEIAP){this.grant(k,{transactionId:'fake'+k+Date.now()});return true}
    await modal({title:'App Store',body:'Satın almalar iPhone uygulamasında App Store üzerinden yapılır.'});return false}
-  try{const tx=await this.np.purchaseProduct({productIdentifier:P.id,productType:P.t,quantity:1,isConsumable:!!P.cons});
-   if(!tx||!tx.transactionId)return false;this.grant(k,tx);
-   if(tx.needsFinish!==false)try{await this.np.finishTransaction({transactionId:tx.transactionId})}catch(e){}
-   return true}catch(e){const m=String((e&&e.message)||e);if(!/cancel|iptal/i.test(m))toast('Satın alma tamamlanamadı');return false}},
+  const prod=this.sp[k];if(!prod){toast('Ürün şu an yüklenemedi, biraz sonra tekrar dene');return false}
+  try{const r=await this.np.purchaseStoreProduct({product:prod});
+   const tid=r&&r.transaction&&r.transaction.transactionIdentifier;
+   this.grant(k,{transactionId:tid||('rc'+k+Date.now())});if(r&&r.customerInfo)this.entFrom(r.customerInfo);return true}
+  catch(e){const c=String((e&&e.code)||'');if(c!=='1'&&!(e&&e.userCancelled))toast('Satın alma tamamlanamadı');return false}},
  async restore(){if(!this.np){toast('Geri yükleme App Store sürümünde çalışır');return}
-  try{await this.np.restorePurchases();await this.refresh();toast(passOn()||eliteOn()||ENT.noads?'Satın alımların geri yüklendi':'Geri yüklenecek satın alım bulunamadı')}catch(e){toast('Geri yükleme başarısız')}},
- manage(){if(this.np&&this.np.manageSubscriptions)this.np.manageSubscriptions().catch(()=>{})}};
+  try{const r=await this.np.restorePurchases();this.entFrom(r&&r.customerInfo);toast(passOn()||eliteOn()||ENT.noads?'Satın alımların geri yüklendi':'Geri yüklenecek satın alım bulunamadı')}catch(e){toast('Geri yükleme başarısız')}},
+ manage(){try{window.open('https://apps.apple.com/account/subscriptions','_blank')}catch(e){}}};
 /* AdMob · Estetik Cerrah Simülatörü (iOS) · ca-app-pub-4370898434583301~7943476028 */
 const ADU={inter:'ca-app-pub-4370898434583301/3110610880',reward:'ca-app-pub-4370898434583301/9511708561',test:false};
 const ADS={am:null,last:0,n:0,ready:false,

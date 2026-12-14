@@ -44,6 +44,9 @@ jobs:
       - name: Capacitor iOS senkronizasyonu
         run: npx cap sync ios
 
+      - name: Reklam aracılık bağdaştırıcıları (Unity, Liftoff)
+        run: python3 scripts/spm-extra.py > /dev/null
+
       - name: App Store Connect API anahtarını yaz
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
