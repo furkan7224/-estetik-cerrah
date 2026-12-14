@@ -110,7 +110,7 @@ def version(aid):
     for v in r['data']:
         if v['attributes']['appStoreState'] in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'):
             return call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {'type': 'appStoreVersions', 'id': v['id'], 'attributes': {'versionString': VERSION}}})['data']
-    return call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSION, 'releaseType': 'MANUAL'},
+    return call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSION, 'releaseType': 'AFTER_APPROVAL'},
                                                          'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']
 
 
@@ -160,7 +160,7 @@ def kurulum():
                      'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
 
     def copyright_():
-        call('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'copyright': '2026 Guler Game Studios', 'releaseType': 'MANUAL'}}})
+        call('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'copyright': '2026 Guler Game Studios', 'releaseType': 'AFTER_APPROVAL'}}})
 
     def age():
         ad = call('GET', f'/v1/appInfos/{iid}/ageRatingDeclaration')['data']
@@ -508,6 +508,8 @@ def gonder():
     aid = app_id(); b = build(aid); v = version(aid)
     if VERSION != '1.0.0':
         yenilikler(v['id'])
+        call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {'type': 'appStoreVersions', 'id': v['id'], 'attributes': {'releaseType': 'AFTER_APPROVAL'}}}, soft=True)
+        log('Yayın: onaydan sonra otomatik')
     call('PATCH', f"/v1/appStoreVersions/{v['id']}/relationships/build", {'data': {'type': 'builds', 'id': b['id']}})
     log('Yapı sürüme bağlandı')
     subs = call('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5')['data']
