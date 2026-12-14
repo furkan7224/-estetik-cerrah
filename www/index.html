@@ -567,8 +567,8 @@ const PRODS={elite:{id:PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+
 const pkey=id=>Object.keys(PRODS).find(k=>PRODS[k].id===id);
 const IAP={np:null,
  async init(){if(!NATIVE)return;const NP=capP('NativePurchases');if(!NP)return;this.np=NP;
-  try{const a=await NP.getProducts({productIdentifiers:Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),productType:'inapp'});(a.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k&&x.priceString)PRODS[k].pr=x.priceString})}catch(e){}
-  try{const b=await NP.getProducts({productIdentifiers:[PRODS.elite.id],productType:'subs'});(b.products||[]).forEach(x=>{if(x.priceString)PRODS.elite.pr=x.priceString})}catch(e){}
+  try{const a=await NP.getProducts({productIdentifiers:Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),productType:'inapp'});(a.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k){PRODS[k].ok=1;if(x.priceString)PRODS[k].pr=x.priceString}})}catch(e){}
+  try{const b=await NP.getProducts({productIdentifiers:[PRODS.elite.id],productType:'subs'});(b.products||[]).forEach(x=>{PRODS.elite.ok=1;if(x.priceString)PRODS.elite.pr=x.priceString})}catch(e){}
   try{NP.addListener('transactionUpdated',tx=>{const k=tx&&pkey(tx.productIdentifier);if(k&&!PRODS[k].cons)this.grant(k,tx);if(tx&&tx.transactionId&&tx.needsFinish)NP.finishTransaction({transactionId:tx.transactionId}).catch(()=>{})})}catch(e){}
   await this.refresh()},
  async refresh(){if(!this.np)return;try{const r=await this.np.getPurchases({onlyCurrentEntitlements:true});const P=(r&&r.purchases)||[];
@@ -607,7 +607,7 @@ const ADS={am:null,last:0,n:0,ready:false,
   if(!this.ready){this.prep();return}try{this.ready=false;await this.am.showInterstitial();this.last=Date.now()}catch(e){}this.prep()},
  canReward(){return !!this.am||!!window.__FAKEAD},
  async reward(){if(!this.am)return !!window.__FAKEAD;try{await this.am.prepareRewardVideoAd({adId:ADU.reward,isTesting:ADU.test});const r=await this.am.showRewardVideoAd();this.last=Date.now();return !!r}catch(e){toast('Reklam şu an yüklenemedi, biraz sonra tekrar dene');return false}}};
-setTimeout(()=>{IAP.init();ADS.init()},800);
+setTimeout(()=>{IAP.init();ADS.init()},800);window.__iap={IAP,PRODS,ADS};
 /* ---- Premium mağaza (tam ekran) ---- */
 const TERMS_URL='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',PRIV_URL='https://claude.ai/artifact/77waLWQx9ske4yFPcWSATm';
 function passCities(){const L=COUNTRIES.filter(c=>c.id!=='tr');return{nC:L.length,nT:L.reduce((a,c)=>a+c.cities.length,0),ex:L.flatMap(c=>c.cities).slice(0,6).join(', ')}}
@@ -616,7 +616,7 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
  const el=document.createElement('div');el.id='store';document.body.appendChild(el);
  const close=()=>{el.remove();storeOpen=null;res();if(S&&app.querySelector('.ghud'))try{({hub:screenHub,profile:screenProfile,career:screenCareer,life:screenLife})[(nav.querySelector('.on')||{}).dataset?.n]?.()}catch(e){}};
  const li=t=>`<li><i>✓</i><span>${t}</span></li>`,PC=passCities();
- const btn=(k,label,own,ownLabel)=>own?`<button class="buy own" ${k==='elite'?'data-mg="1"':''} disabled>${ownLabel}</button>`:`<button class="buy" data-buy="${k}">${label}</button>`;
+ const btn=(k,label,own,ownLabel)=>!own&&IAP.np&&!PRODS[k].ok?`<button class="buy own" disabled style="color:#d8cba7;border-color:rgba(240,196,108,.4);background:rgba(240,196,108,.08)">Yakında</button>`:own?`<button class="buy own" ${k==='elite'?'data-mg="1"':''} disabled>${ownLabel}</button>`:`<button class="buy" data-buy="${k}">${label}</button>`;
  const draw=()=>{const eo=eliteOn(),po=passOn(),no=ENT.noads||po||eo;
   el.innerHTML=`<div class="st-in"><div class="st-top"><span></span><button class="st-x" id="stx" aria-label="Kapat">✕</button></div>
   <div class="st-hero"><div class="cr">👑</div><h2>PREMIUM</h2><p>Kariyerini bir üst seviyeye taşı</p></div>
@@ -631,8 +631,8 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
    <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('<b>300.000 oyun parası</b> hediye')}</ul>
    ${btn('noads','Reklamları Kaldır · '+PRODS.noads.pr,ENT.noads,'✓ Reklamsız oynuyorsun')}</div>
   <div class="st-sec">OYUN PARASI</div>
-  <div class="sp-coins"><div class="sp-coin ${focus==='coins'?'focus':''}"><div class="ci">💰</div><b>1.000.000</b><span>oyun parası</span><button class="buy" data-buy="c1">${PRODS.c1.pr}</button></div>
-   <div class="sp-coin best ${focus==='coins'?'focus':''}"><span class="sp-rb">EN AVANTAJLI</span><div class="ci">💎</div><b>2.000.000</b><span>oyun parası</span><button class="buy" data-buy="c2">${PRODS.c2.pr}</button></div></div>
+  <div class="sp-coins"><div class="sp-coin ${focus==='coins'?'focus':''}"><div class="ci">💰</div><b>1.000.000</b><span>oyun parası</span>${IAP.np&&!PRODS.c1.ok?'<button class="buy own" disabled>Yakında</button>':`<button class="buy" data-buy="c1">${PRODS.c1.pr}</button>`}</div>
+   <div class="sp-coin best ${focus==='coins'?'focus':''}"><span class="sp-rb">EN AVANTAJLI</span><div class="ci">💎</div><b>2.000.000</b><span>oyun parası</span>${IAP.np&&!PRODS.c2.ok?'<button class="buy own" disabled>Yakında</button>':`<button class="buy" data-buy="c2">${PRODS.c2.pr}</button>`}</div></div>
   ${!S?'<p class="fine" style="text-align:center">Oyun parası, kariyerine devam ettiğinde hesabına eklenir.</p>':''}
   <div class="st-foot"><button id="strs">Satın alımları geri yükle</button><div class="lk"><a href="${TERMS_URL}" target="_blank" rel="noopener">Kullanım Koşulları</a> · <a href="${PRIV_URL}" target="_blank" rel="noopener">Gizlilik Politikası</a></div></div></div>`;
   $('stx').onclick=close;$('strs').onclick=async()=>{await IAP.restore();draw()};if($('stmg'))$('stmg').onclick=()=>IAP.manage();
@@ -640,7 +640,7 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
    if(ok){celebrate({elite:'Elit Cerrah Kulübü\'ne hoş geldin!',pass:'Pasaportun hazır! Dünya seni bekliyor',noads:'Reklamlar kalktı · +300.000',c1:'+1.000.000 oyun parası',c2:'+2.000.000 oyun parası'}[k]);if(k!=='c1'&&k!=='c2')ADS.ready=false}draw()})};
  draw();const f=focus&&(el.querySelector('#sp-'+focus)||el.querySelector('.sp-coin.focus'));if(f)setTimeout(()=>f.scrollIntoView({block:'center',behavior:'smooth'}),60)});return storeOpen}
 function premBanner(){const eo=eliteOn(),po=passOn();if(eo&&po)return '';
- const k=!po?'pass':'elite',T=k==='pass'?['✈️','Premium Pasaport','Dünyaya açıl · +100 B takipçi · mavi tik · reklamsız']:['👑','Elit Cerrah Kulübü','+%25 kazanç · kriz kalkanı · reklamsız · VIP önlükler'];
+ const k=!po||(IAP.np&&!PRODS.elite.ok)?'pass':'elite';if(po&&k==='pass')return '';const T=k==='pass'?['✈️','Premium Pasaport','Dünyaya açıl · +100 B takipçi · mavi tik · reklamsız']:['👑','Elit Cerrah Kulübü','+%25 kazanç · kriz kalkanı · reklamsız · VIP önlükler'];
  return `<button class="pbar" data-store="${k}"><span class="cr">${T[0]}</span><div><b>${T[1]}</b><span>${T[2]}</span></div><em>İNCELE</em></button>`}
 /* ---- Dünya Pasaportu: şehir değiştir ---- */
 function screenPassport(){if(!passOn())return openStore('pass');
