@@ -620,13 +620,13 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
  const draw=()=>{const eo=eliteOn(),po=passOn(),no=ENT.noads||po||eo;
   el.innerHTML=`<div class="st-in"><div class="st-top"><span></span><button class="st-x" id="stx" aria-label="Kapat">✕</button></div>
   <div class="st-hero"><div class="cr">👑</div><h2>PREMIUM</h2><p>Kariyerini bir üst seviyeye taşı</p></div>
-  <div class="sp ${focus==='elite'?'focus':''} hero" id="sp-elite"><span class="sp-rb">EN POPÜLER</span><div class="sp-h"><div class="sp-ic">👑</div><div><b>Elit Cerrah Kulübü</b><small>Aylık abonelik</small></div><div class="sp-pr">${PRODS.elite.pr}<small>/ ay</small></div></div>
+  <div class="sp ${focus==='pass'?'focus':''} hero" id="sp-pass"><span class="sp-rb">EN POPÜLER · TEK SEFERLİK</span><div class="sp-h"><div class="sp-ic">✈️</div><div><b>Premium Pasaport</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.pass.pr}</div></div>
+   <ul>${li('<b>Reklamsız</b> oyun')}${li('<b>+100.000 Glowgram takipçisi</b> ve <b>mavi tik</b>')}${li(`<b>${PC.nC} ülke, ${PC.nT} şehir</b> açılır: ${PC.ex}…`)}${li('<b>İstediğin şehirde klinik aç</b>, kariyerine orada başla')}${li('Yurt dışındaki dünya klasında hastanelerin tekliflerini kabul et')}</ul>
+   ${btn('pass','Pasaportu Al · '+PRODS.pass.pr,po,'✓ Pasaportun var')}</div>
+  <div class="sp ${focus==='elite'?'focus':''}" id="sp-elite"><span class="sp-rb">AYLIK ABONELİK</span><div class="sp-h"><div class="sp-ic">👑</div><div><b>Elit Cerrah Kulübü</b><small>Aylık abonelik</small></div><div class="sp-pr">${PRODS.elite.pr}<small>/ ay</small></div></div>
    <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('Her ameliyattan <b>%25 daha fazla kazanç</b>')}${li('Her gün 1 <b>kriz kalkanı</b>: ameliyattaki kriz kendiliğinden çözülür')}${li('<b>Altın profil çerçevesi</b> ve Glowgram <b>mavi tik</b>')}${li('<b>VIP önlük renkleri</b> (VIP Altın dahil) ve <b>özel saç renkleri</b>')}</ul>
    ${btn('elite','Abone Ol · '+PRODS.elite.pr+' / ay',eo,'✓ Aktif · Elit Cerrahsın')}${eo?'<button class="sp-mg" id="stmg">Aboneliği yönet</button>':''}
    <p class="fine">Abonelik ${PRODS.elite.pr} karşılığında aylıktır ve iptal edilmedikçe her ay otomatik yenilenir. Ücret, satın alma onayıyla Apple hesabından alınır; dönem bitiminden en az 24 saat önce iptal edilmezse yenileme ücreti son 24 saat içinde tahsil edilir. Aboneliğini App Store hesap ayarlarından yönetebilir ve iptal edebilirsin.</p></div>
-  <div class="sp ${focus==='pass'?'focus':''}" id="sp-pass"><span class="sp-rb">TEK SEFERLİK</span><div class="sp-h"><div class="sp-ic">✈️</div><div><b>Premium Pasaport</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.pass.pr}</div></div>
-   <ul>${li('<b>Reklamsız</b> oyun')}${li('<b>+100.000 Glowgram takipçisi</b> ve <b>mavi tik</b>')}${li(`<b>${PC.nC} ülke, ${PC.nT} şehir</b> açılır: ${PC.ex}…`)}${li('<b>İstediğin şehirde klinik aç</b>, kariyerine orada başla')}${li('Yurt dışındaki dünya klasında hastanelerin tekliflerini kabul et')}</ul>
-   ${btn('pass','Pasaportu Al · '+PRODS.pass.pr,po,'✓ Pasaportun var')}</div>
   <div class="sp ${focus==='noads'?'focus':''}" id="sp-noads"><div class="sp-h"><div class="sp-ic">🚫</div><div><b>Reklamsız Paket</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.noads.pr}</div></div>
    <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('<b>300.000 oyun parası</b> hediye')}</ul>
    ${btn('noads','Reklamları Kaldır · '+PRODS.noads.pr,ENT.noads,'✓ Reklamsız oynuyorsun')}</div>
@@ -640,8 +640,19 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
    if(ok){celebrate({elite:'Elit Cerrah Kulübü\'ne hoş geldin!',pass:'Pasaportun hazır! Dünya seni bekliyor',noads:'Reklamlar kalktı · +300.000',c1:'+1.000.000 oyun parası',c2:'+2.000.000 oyun parası'}[k]);if(k!=='c1'&&k!=='c2')ADS.ready=false}draw()})};
  draw();const f=focus&&(el.querySelector('#sp-'+focus)||el.querySelector('.sp-coin.focus'));if(f)setTimeout(()=>f.scrollIntoView({block:'center',behavior:'smooth'}),60)});return storeOpen}
 function premBanner(){const eo=eliteOn(),po=passOn();if(eo&&po)return '';
- const k=!po||(IAP.np&&!PRODS.elite.ok)?'pass':'elite';if(po&&k==='pass')return '';const T=k==='pass'?['✈️','Premium Pasaport','Dünyaya açıl · +100 B takipçi · mavi tik · reklamsız']:['👑','Elit Cerrah Kulübü','+%25 kazanç · kriz kalkanı · reklamsız · VIP önlükler'];
- return `<button class="pbar" data-store="${k}"><span class="cr">${T[0]}</span><div><b>${T[1]}</b><span>${T[2]}</span></div><em>İNCELE</em></button>`}
+ const k=!po?'pass':(IAP.np&&!PRODS.elite.ok?'':'elite');if(!k)return '';
+ const flags=COUNTRIES.filter(c=>c.id!=='tr').map(c=>c.flag).join(' ');
+ if(k==='pass')return `<button class="pcard" data-store="pass"><span class="pc-shine"></span><span class="pc-glow"></span>
+  <div class="pc-top"><span class="pc-tag">👑 PREMIUM</span><span class="pc-off">TEK SEFERLİK</span></div>
+  <div class="pc-main"><div class="pc-ic"><span class="pc-orbit"></span>✈️</div><div class="pc-tx"><b>Premium Pasaport</b><small>Dünyanın en ünlü cerrahı ol</small></div></div>
+  <div class="pc-flags">${flags}</div>
+  <div class="pc-perks"><span>🌍 ${passCities().nT} yeni şehir</span><span><i class="pc-vf">✓</i> Mavi tik</span><span>👥 +100 B takipçi</span><span>🚫 Reklamsız</span></div>
+  <div class="pc-cta"><span>${PRODS.pass.pr}</span><em>Pasaportu İncele ›</em></div></button>`;
+ return `<button class="pcard elite" data-store="elite"><span class="pc-shine"></span><span class="pc-glow"></span>
+  <div class="pc-top"><span class="pc-tag">👑 PREMIUM</span><span class="pc-off">AYLIK</span></div>
+  <div class="pc-main"><div class="pc-ic"><span class="pc-orbit"></span>👑</div><div class="pc-tx"><b>Elit Cerrah Kulübü</b><small>Zirvedeki cerrahların ayrıcalıkları</small></div></div>
+  <div class="pc-perks"><span>💰 +%25 kazanç</span><span>🛡️ Kriz kalkanı</span><span>🚫 Reklamsız</span><span>✨ VIP görünüm</span></div>
+  <div class="pc-cta"><span>${PRODS.elite.pr}<small> / ay</small></span><em>Kulübe Katıl ›</em></div></button>`}
 /* ---- Dünya Pasaportu: şehir değiştir ---- */
 function screenPassport(){if(!passOn())return openStore('pass');
  const L=COUNTRIES.filter(c=>c.id!=='tr'||S.country!=='tr'||true);
@@ -3271,6 +3282,32 @@ button,[data-go],[onclick],.lcard,.apc,.tile2{cursor:pointer;touch-action:manipu
 .pp-cities{display:flex;flex-wrap:wrap;gap:8px}.pp-cities button{padding:9px 14px;border-radius:99px;border:1px solid rgba(240,196,108,.55);background:rgba(240,196,108,.1);color:inherit;font:700 14px Manrope,sans-serif}.pp-cities button.on{background:#f0c46c;color:#2a1d00}
 .sw .lock{font-size:8px!important;padding:1px 3px!important}
 .btn.mprem,body[data-ui] .btn.mprem{background:linear-gradient(180deg,#ffe49a,#e0a83c)!important;color:#2a1d00!important;border:0!important;box-shadow:0 10px 24px rgba(224,168,60,.35)!important;font-weight:800!important}
+
+.pcard{position:relative;display:block;width:100%;overflow:hidden;margin:0 0 16px;padding:16px 16px 14px;border-radius:22px;text-align:left;color:#fff;cursor:pointer;font-family:Manrope,sans-serif;
+ background:radial-gradient(120% 90% at 100% 0,rgba(255,214,120,.28),transparent 55%),radial-gradient(90% 80% at 0 100%,rgba(40,160,150,.35),transparent 60%),linear-gradient(150deg,#1b1406 0%,#0d2427 55%,#071618 100%);
+ border:0;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1.5px #e9bd5f,0 0 0 4px rgba(233,189,95,.18),0 0 34px rgba(233,189,95,.25)}
+.pcard>*{position:relative;z-index:1}
+.pcard .pc-glow{position:absolute;z-index:0;right:-40px;top:-50px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.45),transparent 65%);animation:pcPulse 3.2s ease-in-out infinite}
+.pcard .pc-shine{position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,244,210,.38) 48%,transparent 62%);transform:translateX(-120%);animation:pcShine 4.2s ease-in-out infinite}
+@keyframes pcShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes pcPulse{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes pcSpin{to{transform:rotate(360deg)}}
+.pcard .pc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pcard .pc-tag{font:800 10.5px Manrope,sans-serif;letter-spacing:.22em;padding:5px 10px;border-radius:99px;background:linear-gradient(180deg,#fff0bf,#e2a93f);color:#2a1d00;box-shadow:0 4px 12px rgba(226,169,63,.4)}
+.pcard .pc-off{font:800 10px Manrope,sans-serif;letter-spacing:.2em;color:#f3d590;border:1px solid rgba(243,213,144,.55);padding:4px 9px;border-radius:99px}
+.pcard .pc-main{display:flex;align-items:center;gap:14px}
+.pcard .pc-ic{position:relative;flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:radial-gradient(circle at 35% 30%,#fff3cf,#e9bd5f 55%,#a87618);box-shadow:0 8px 22px rgba(233,189,95,.45),inset 0 -4px 8px rgba(0,0,0,.2)}
+.pcard .pc-orbit{position:absolute;inset:-7px;border-radius:50%;border:1.5px dashed rgba(243,213,144,.7);animation:pcSpin 14s linear infinite}
+.pcard .pc-tx b{display:block;font:800 22px/1.1 'Playfair Display',Sora,serif;background:linear-gradient(180deg,#fff8e1,#f0c46c 70%,#d79a2b);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.01em}
+.pcard .pc-tx small{display:block;margin-top:4px;font-size:13px;color:#e8dcbc}
+.pcard .pc-flags{margin:12px 0 2px;font-size:17px;letter-spacing:3px;white-space:nowrap;overflow:hidden;opacity:.95}
+.pcard .pc-perks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.pcard .pc-perks span{display:inline-flex;align-items:center;gap:5px;font:700 12px Manrope,sans-serif;color:#fff6df;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(243,213,144,.35)}
+.pcard .pc-vf{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#3897f0;color:#fff;font:800 9px Manrope;font-style:normal}
+.pcard .pc-cta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(243,213,144,.3)}
+.pcard .pc-cta span{font:800 20px Sora,sans-serif;color:#ffe49a}.pcard .pc-cta small{font:700 12px Manrope;color:#d8cba7}
+.pcard .pc-cta em{font-style:normal;font:800 14px Manrope,sans-serif;padding:12px 16px;border-radius:12px;background:linear-gradient(180deg,#fff0bf,#e2a93f);color:#2a1d00;box-shadow:0 8px 18px rgba(226,169,63,.4);white-space:nowrap}
+.pcard:active{transform:scale(.985)}
 </style>
 </body>
 </html>
