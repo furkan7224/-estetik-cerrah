@@ -443,7 +443,7 @@ def urun_gonder_ekle(aid):
             log('Ürün incelemeye eklendi' if r else 'Ürün eklenemedi', x['attributes']['productId'])
     for g in call('GET', f'/v1/apps/{aid}/subscriptionGroups?limit=50')['data']:
         for x in call('GET', f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")['data']:
-            if x['attributes'].get('state') == 'READY_TO_SUBMIT':
+            if x['attributes'].get('state') in ('READY_TO_SUBMIT', 'MISSING_METADATA'):  # API durumu bazen yanlış 'MISSING_METADATA' gösteriyor
                 r = call('POST', '/v1/subscriptionSubmissions', {'data': {'type': 'subscriptionSubmissions', 'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': x['id']}}}}}, soft=True)
                 log('Abonelik incelemeye eklendi' if r else 'Abonelik eklenemedi', x['attributes']['productId'])
 
