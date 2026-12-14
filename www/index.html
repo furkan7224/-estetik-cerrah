@@ -594,8 +594,8 @@ const IAP={np:null,
  async restore(){if(!this.np){toast('Geri yükleme App Store sürümünde çalışır');return}
   try{await this.np.restorePurchases();await this.refresh();toast(passOn()||eliteOn()||ENT.noads?'Satın alımların geri yüklendi':'Geri yüklenecek satın alım bulunamadı')}catch(e){toast('Geri yükleme başarısız')}},
  manage(){if(this.np&&this.np.manageSubscriptions)this.np.manageSubscriptions().catch(()=>{})}};
-/* Reklam birimleri: yayından önce AdMob'daki gerçek kimliklerle değiştirilecek (şu an Google test kimlikleri) */
-const ADU={inter:'ca-app-pub-3940256099942544/4411468910',reward:'ca-app-pub-3940256099942544/1712485313',test:true};
+/* AdMob · Estetik Cerrah Simülatörü (iOS) · ca-app-pub-4370898434583301~7943476028 */
+const ADU={inter:'ca-app-pub-4370898434583301/3110610880',reward:'ca-app-pub-4370898434583301/9511708561',test:false};
 const ADS={am:null,last:0,n:0,ready:false,
  async init(){if(!NATIVE)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
   try{const st=await AM.trackingAuthorizationStatus();if(st&&st.status==='notDetermined')await AM.requestTrackingAuthorization()}catch(e){}
