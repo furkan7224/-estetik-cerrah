@@ -395,7 +395,7 @@ def sub_one(aid, terr):
     log('  satış ülkeleri tamam')
     cur = call('GET', f'/v1/subscriptions/{sid}/prices?limit=200&include=territory')
     done = {(x.get('relationships', {}).get('territory', {}).get('data') or {}).get('id') for x in cur['data']}
-    if 'TUR' not in done:
+    if 'TUR' not in done or 'CHN' not in done:
         pts = call('GET', f'/v1/subscriptions/{sid}/pricePoints?filter[territory]=TUR&limit=8000')['data']
         pp = [x for x in pts if x['attributes']['customerPrice'] == SUB['price']]
         if not pp:
@@ -405,7 +405,7 @@ def sub_one(aid, terr):
         allp = [(base, 'TUR')] + [(x['id'], x['relationships']['territory']['data']['id']) for x in eq]
         n = 0
         for ppid, ter in allp:
-            if ter not in terr or ter in done:
+            if (ter not in terr and ter != 'CHN') or ter in done:  # Apple, satılmasa da CHN fiyatı istiyor
                 continue
             r = call('POST', '/v1/subscriptionPrices', {'data': {'type': 'subscriptionPrices', 'attributes': {'startDate': None, 'preserveCurrentPrice': False},
                      'relationships': {'subscription': {'data': {'type': 'subscriptions', 'id': sid}}, 'subscriptionPricePoint': {'data': {'type': 'subscriptionPricePoints', 'id': ppid}},
