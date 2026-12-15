@@ -559,7 +559,7 @@ NOTES = """Estetik Cerrah Simülatörü (Aesthetic Surgeon Simulator) - App Revi
 
 1. Typical flow: launch the app, create a doctor, take a patient, perform the surgery mini-games, view the before/after result, then visit the life/clinic screens. The app has no account registration or login and no user-generated content. Optional in-app purchases are described in section 7.
 
-2. Purpose and audience: an offline single-player casual simulation game for teens and adults (12+). The player starts as a junior aesthetic surgeon, performs stylized cosmetic procedures through simple touch mini-games, grows a hospital career, opens a clinic and manages a virtual lifestyle. It is purely entertainment; all patients, people and places are fictional and the game does not provide medical information or advice.
+2. Purpose and audience: an offline single-player casual simulation game for teens and adults (13+). The player starts as a junior aesthetic surgeon, performs stylized cosmetic procedures through simple touch mini-games, grows a hospital career, opens a clinic and manages a virtual lifestyle. It is purely entertainment; all patients, people and places are fictional and the game does not provide medical information or advice.
 
 3. Instructions: no login or setup is required. Launch the app, tap "YENİ KARİYER" (New career), customize the doctor and tap "Başla". On the hospital screen tap "MUAYENEYE AL" (Take patient), choose a price and accept, then complete the surgery stages by following the on-screen hints. The bottom bar opens Life (home, car, activities, dating), Career, the clinic and the in-game social feed "Glowgram". The interface is in Turkish.
 
@@ -627,7 +627,7 @@ def yas():
     for inf in infos:
         ad = call('GET', f"/v1/appInfos/{inf['id']}/ageRatingDeclaration")['data']
         a = ad['attributes']; log('YAS_ONCE', json.dumps(a, ensure_ascii=False))
-        nul = {k: ('INFREQUENT_OR_MILD' if k == 'datingAndRelationships' else False) for k, v in a.items() if v is None and k in ('datingAndRelationships', 'sharedLocation')}
+        nul = {k: False for k, v in a.items() if v is None and k in ('datingAndRelationships', 'sharedLocation')}
         if a.get('advertising') is not True:
             nul['advertising'] = True  # 1.1.0+ AdMob reklamları var
         if not nul:
