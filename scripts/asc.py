@@ -169,7 +169,7 @@ def kurulum():
                 'profanityOrCrudeHumor': 'NONE', 'sexualContentGraphicAndNudity': 'NONE', 'sexualContentOrNudity': 'NONE',
                 'violenceCartoonOrFantasy': 'NONE', 'violenceRealistic': 'NONE', 'violenceRealisticProlongedGraphicOrSadistic': 'NONE',
                 'gambling': False, 'unrestrictedWebAccess': False, 'lootBox': False}
-        extra = {'messagingAndChat': False, 'userGeneratedContent': False, 'advertising': False, 'parentalControls': False,
+        extra = {'messagingAndChat': False, 'userGeneratedContent': False, 'advertising': True, 'parentalControls': False,
                  'ageAssurance': False, 'healthOrWellnessTopics': True, 'gunsOrOtherWeapons': 'NONE'}
         attrs = dict(base, **extra, socialMedia=False)
         for _ in range(12):
@@ -557,19 +557,24 @@ def yayinla():
 
 NOTES = """Estetik Cerrah Simülatörü (Aesthetic Surgeon Simulator) - App Review information
 
-1. Typical flow: launch the app, create a doctor, take a patient, perform the surgery mini-games, view the before/after result, then visit the life/clinic screens. The app has no account registration or login, no user-generated content and no paid content.
+1. Typical flow: launch the app, create a doctor, take a patient, perform the surgery mini-games, view the before/after result, then visit the life/clinic screens. The app has no account registration or login and no user-generated content. Optional in-app purchases are described in section 7.
 
 2. Purpose and audience: an offline single-player casual simulation game for teens and adults (12+). The player starts as a junior aesthetic surgeon, performs stylized cosmetic procedures through simple touch mini-games, grows a hospital career, opens a clinic and manages a virtual lifestyle. It is purely entertainment; all patients, people and places are fictional and the game does not provide medical information or advice.
 
 3. Instructions: no login or setup is required. Launch the app, tap "YENİ KARİYER" (New career), customize the doctor and tap "Başla". On the hospital screen tap "MUAYENEYE AL" (Take patient), choose a price and accept, then complete the surgery stages by following the on-screen hints. The bottom bar opens Life (home, car, activities, dating), Career, the clinic and the in-game social feed "Glowgram". The interface is in Turkish.
 
-4. External services: none. The app runs fully offline and makes no network requests; it uses no analytics, advertising, authentication, payment or AI services at runtime. All game data is stored locally on the device. The character and scene artwork was created in advance with an AI image generation tool (Google Gemini) and is bundled inside the app as static images.
+4. External services: Google AdMob (with Unity Ads and Liftoff mediation) shows interstitial ads between in-game days (not before day 3) and an optional rewarded video at the end of a day that doubles the day's earnings. The App Tracking Transparency prompt and Google's consent form (UMP) are shown before any ad request. RevenueCat is used only to process and restore App Store in-app purchases. No account or login exists; game progress is stored locally on the device. The character and scene artwork was created in advance with Google Gemini and is bundled inside the app as static images.
 
 5. Regional differences: none. The app functions identically in all regions where it is available. It is not distributed in China mainland.
 
 6. Regulated industry: not applicable. The app is a fictional game; it does not offer medical, health or any regulated services and contains no protected third-party material.
 
-7. In-App Purchases: none. The app is completely free with no in-app purchases or subscriptions."""
+7. In-App Purchases (all optional; the full game is free): open the store by tapping the gold "PREMIUM" button in the top bar during play, or "Premium Mağaza" on the main menu.
+- Premium Pasaport (non-consumable): removes ads, +100,000 Glowgram followers, blue tick, unlocks cities abroad and opening a clinic in any city.
+- Elit Cerrah Kulübü (auto-renewable, 1 month): no ads, +25% surgery earnings, one daily crisis shield, gold frame and VIP looks. Subscription terms, price, Terms of Use (EULA) and Privacy Policy links are shown in the store; "Satın alımları geri yükle" restores purchases.
+- Reklamsız Paket (non-consumable): removes ads and adds 300,000 in-game money.
+- 1M / 2M Oyun Parası (consumable): adds in-game money.
+Purchases can be tested with a sandbox account; the effect is visible immediately (money in the top bar, follower count and tick in Glowgram, ads no longer shown)."""
 
 
 def notlar():
@@ -623,6 +628,8 @@ def yas():
         ad = call('GET', f"/v1/appInfos/{inf['id']}/ageRatingDeclaration")['data']
         a = ad['attributes']; log('YAS_ONCE', json.dumps(a, ensure_ascii=False))
         nul = {k: ('INFREQUENT_OR_MILD' if k == 'datingAndRelationships' else False) for k, v in a.items() if v is None and k in ('datingAndRelationships', 'sharedLocation')}
+        if a.get('advertising') is not True:
+            nul['advertising'] = True  # 1.1.0+ AdMob reklamları var
         if not nul:
             log('Boş alan yok'); continue
         attrs = dict(nul)
