@@ -622,6 +622,20 @@ def yapi():
     durum()
 
 
+def kategori():
+    aid = app_id(); infos = call('GET', f'/v1/apps/{aid}/appInfos')['data']
+    for inf in infos:
+        st = inf['attributes'].get('appStoreState') or inf['attributes'].get('state')
+        r = call('PATCH', f"/v1/appInfos/{inf['id']}", {'data': {'type': 'appInfos', 'id': inf['id'], 'relationships': {
+            'primaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
+            'primarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_ROLE_PLAYING'}},
+            'primarySubcategoryTwo': {'data': {'type': 'appCategories', 'id': 'GAMES_SIMULATION'}}}}}, soft=True)
+        log('KATEGORI', inf['id'], st, 'TAMAM' if r is not None else 'KİLİTLİ (yeni sürüm gerekli)')
+    for inf in call('GET', f'/v1/apps/{aid}/appInfos?include=primarySubcategoryOne,primarySubcategoryTwo')['data']:
+        rel = inf['relationships']
+        log('SONUC', inf['attributes'].get('appStoreState') or inf['attributes'].get('state'),
+            (rel.get('primarySubcategoryOne', {}).get('data') or {}).get('id'), (rel.get('primarySubcategoryTwo', {}).get('data') or {}).get('id'))
+
 def yas():
     aid = app_id(); infos = call('GET', f'/v1/apps/{aid}/appInfos')['data']
     for inf in infos:
@@ -651,4 +665,4 @@ def yas():
                 print('HATA', r.text[:800]); break
 
 
-{'abonelik_kontrol': abonelik_kontrol, 'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+{'kategori': kategori, 'abonelik_kontrol': abonelik_kontrol, 'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
