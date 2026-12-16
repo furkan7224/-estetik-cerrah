@@ -1,0 +1,17 @@
+name: Seslendirme (TTS)
+on:
+  push:
+    paths: ['tts/metin.txt', 'tts/make.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts
+      - run: python tts/make.py
+      - run: |
+          git config user.name "tts-bot"; git config user.email "tts-bot@users.noreply.github.com"
+          git add tts/out && git commit -m "TTS çıktıları [skip ci]" && git push
