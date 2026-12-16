@@ -136,8 +136,8 @@ def kurulum():
     def categories():
         call('PATCH', f'/v1/appInfos/{iid}', {'data': {'type': 'appInfos', 'id': iid, 'relationships': {
             'primaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
-            'primarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_SIMULATION'}},
-            'primarySubcategoryTwo': {'data': {'type': 'appCategories', 'id': 'GAMES_ROLE_PLAYING'}}}}})
+            'primarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_ROLE_PLAYING'}},
+            'primarySubcategoryTwo': {'data': {'type': 'appCategories', 'id': 'GAMES_SIMULATION'}}}}})
 
     def info_locs():
         have = {l['attributes']['locale']: l for l in call('GET', f'/v1/appInfos/{iid}/appInfoLocalizations')['data']}
@@ -267,7 +267,7 @@ def kurulum():
                      'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
             log('Ekran görüntüleri yüklendi:', l['attributes']['locale'], len(SHOTS))
 
-    for n, f in [('Telif ve içerik hakları', app_attrs), ('Kategori: Oyun > Simülasyon', categories), ('Ad, alt başlık, gizlilik URL', info_locs),
+    for n, f in [('Telif ve içerik hakları', app_attrs), ('Kategori: Oyun > Rol Yapma + Simülasyon', categories), ('Ad, alt başlık, gizlilik URL', info_locs),
                  ('Açıklama, anahtar kelimeler', ver_locs), ('Telif satırı', copyright_), ('Yaş derecelendirmesi', age),
                  ('İnceleme iletişim bilgisi', review), ('Fiyat: Ücretsiz', price), ('Satış ülkeleri', availability), ('Ekran görüntüleri', screenshots)]:
         step(n, f)
