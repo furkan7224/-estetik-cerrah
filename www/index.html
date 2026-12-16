@@ -2076,7 +2076,7 @@ async function weekEnd(){const W=weekInit(),T=leagueTable(),rk=T.findIndex(r=>r.
  ${rw?`<div class="note good">Lig ${rk}.'si oldun: +${fmt(rw.m)}, +${rw.r} itibar</div>`:`<div class="note badn">Ligde ${rk}. oldun, ödül ilk 3'e veriliyor.</div>`}${rr<rk?`<p class="small mut">${esc(R0.n)} bu hafta senden öndeydi. Gelecek hafta rövanş!</p>`:`<p class="small mut">${esc(R0.n)} seni geçemedi.</p>`}${gtxt}`,buttons:[{label:'Yeni haftaya geç',val:1}]});
  if(rk===1)celebrate('Haftanın cerrahı!')}
 async function weekIntro(){const W=weekInit();if(W.intro)return;W.intro=true;save();const SE=season(),g=wGoal();
- await modal({title:`Hafta ${W.n} · ${SE.n}`,top:A(SE.img)?`<div class="lmod"><img src="${A(SE.img)}" alt="" style="width:100%;height:150px;object-fit:cover;border-radius:10px"></div>`:'',body:`${SE.d}<br><br><b>Haftalık hedef:</b> ${g.t(W.need)}<br><span class="small mut">Şehir liginde ${esc(rivalInit().n)} ve 4 cerrahla yarışıyorsun.</span>`,buttons:[{label:'Başlayalım',val:1}]})}
+ await modal({title:`Hafta ${W.n} · ${SE.n}`,top:A(SE.img)?`<div class="lmod"><img src="${A(SE.img)}" alt=""></div>`:'',body:`${SE.d}<br><br><b>Haftalık hedef:</b> ${g.t(W.need)}<br><span class="small mut">Şehir liginde ${esc(rivalInit().n)} ve 4 cerrahla yarışıyorsun.</span>`,buttons:[{label:'Başlayalım',val:1}]})}
 
 /* ---- sürpriz olaylar ---- */
 const ACILQ=['Trafik kazası geçirdim, burnum kırıldı! Hemen müdahale lazım hocam.','Basketbolda dirsek yedim, kulağım parçalandı. Acil bakmanız lazım.','Mutfakta yağ sıçradı, göz kapağım yandı. Lütfen yardım edin!'];
