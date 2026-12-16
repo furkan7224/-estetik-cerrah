@@ -44,6 +44,7 @@ jobs:
           APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
           APP_STORE_KEY_PATH: ${{ runner.temp }}/keys/key.p8
           VERSION: ${{ inputs.surum }}
+          YAPI: "14"
           REVIEW_NAME: ${{ inputs.ad }}
           REVIEW_PHONE: ${{ inputs.telefon }}
           REVIEW_EMAIL: ${{ inputs.eposta }}

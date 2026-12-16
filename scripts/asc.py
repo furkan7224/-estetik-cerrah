@@ -470,11 +470,16 @@ def abonelik_kontrol():
 
 
 def build(aid):
+    want = os.environ.get('YAPI', '').strip()
     for _ in range(120):
         r = call('GET', f'/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=5')['data']
         ok = [b for b in r if b['attributes']['processingState'] == 'VALID']
         if r and r[0]['attributes']['processingState'] != 'VALID':
             ok = []  # en yeni yapı hâlâ işleniyor: onu bekle
+        if want and not any(x['attributes']['version'] == want for x in ok):
+            ok = []  # istenen yapı numarası henüz yok
+        elif want:
+            ok = [x for x in ok if x['attributes']['version'] == want]
         if ok:
             b = ok[0]
             if b['attributes'].get('usesNonExemptEncryption') is None:
