@@ -1385,7 +1385,7 @@ function screenConsult(p){pbAssign(p);
  let price='std',trans=!!S.equip.trans;const transCost=r100(p.pay*.1);
  const prices={disc:r100(p.pay*.8),std:p.pay,high:r100(p.pay*1.35),free:0};
  const risk={1:'Düşük',2:'Orta',3:'Yüksek',4:'Çok yüksek'}[OPS[p.op].diff];
- const draw=()=>{
+ const draw=(keep)=>{const sy=window.scrollY;
   const tags=[`<span class="chip">${CBY[p.pc].flag} ${p.age} yaş</span>`];
   if(S.clinic)tags.push(p.clinic?`<span class="chip ptc">🏥 ${esc(S.clinic.name)} hastası</span>`:`<span class="chip pth">Hastane hastası</span>`);
   if(p.foreign)tags.push('<span class="chip ok">Sağlık turisti</span>');
@@ -1405,8 +1405,9 @@ function screenConsult(p){pbAssign(p);
   ${p.foreign&&!S.equip.trans?`<div class="sec"><button class="toggle ${trans?'on':''}" id="tr"><span class="tg"></span><span class="grow">Tercüman tut <span class="mut">(${fmt(transCost)})</span><br><span class="small mut">Tutmazsan isteği yanlış anlayabilirsin.</span></span></button></div>`:''}
   ${p.flags.unreal?`<div class="sec warn">Bu beklenti tıbben gerçekçi değil. İstediğini yaparsan para iyi ama hasta sonradan pişman olabilir. Dürüst bir plan önermek itibarına iyi gelir.</div><button class="btn ghost block" id="real">Gerçekçi plan öner</button>`:''}
   <div class="btnrow sec"><button class="btn ghost" id="rej">REDDET</button><button class="btn green" id="acc">AMELİYATI PLANLA</button></div>`);
-  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{price=b.dataset.p;draw()});
-  if($('tr'))$('tr').onclick=()=>{trans=!trans;draw()};
+  if(keep){const f=app.firstElementChild;if(f)f.classList.remove('fade');window.scrollTo(0,sy)}
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{price=b.dataset.p;draw(1)});
+  if($('tr'))$('tr').onclick=()=>{trans=!trans;draw(1)};
   if($('real'))$('real').onclick=async()=>{
    if(R()<(trait('ikna')?.9:.7)){p.flags.unreal=false;p.flags.ethical=true;p.target=p.op==='burun'?{h:.08,l:.3,r:.6}:p.op==='kalca'?{g:.68,w:.32}:p.op==='boy'?.7:{u:clamp(p.face.lipU+.3,0,.75),l:clamp(p.face.lipL+.28,0,.75)};p.pay=r100(p.pay/1.5*.95);Object.assign(prices,{disc:r100(p.pay*.8),std:p.pay,high:r100(p.pay*1.35)});
     p.quote=p.op==='burun'?'Haklısınız hocam, yüzüme yakışan doğal bir burun olsun. Kemer gitsin, uç hafif kalksın.':p.op==='boy'?'Haklısınız, sağlığım daha önemli. Güvenli sınır olan 7 santimle devam edelim.':'Tamam, doğal ama dolgun olsun. Size güveniyorum.';toast('Hasta ikna oldu · Etik yaklaşım');draw()}
@@ -1817,6 +1818,13 @@ function runPhase(p,ph,idx,done){
  $('hq').onclick=()=>{const info=id==='main'?{t:MAINLBL[p.op],demo:BRIEF[p.op].main.demo,d:BRIEF[p.op].main.d,how:BRIEF[p.op].main.how}:PHASEINFO[id];modal({title:info.t,top:`<div class="demo" style="width:100%;height:150px;margin-bottom:12px">${DEMO[info.demo]}</div>`,body:`${info.d}<br><br><b style="color:var(--ok)">${info.how}</b><br><span class="small mut">Süre işlemeye devam ediyor.</span>`})}}
 
 /* ============ SONUÇ ============ */
+/* Apple'ın resmi puan penceresi (SKStoreReviewController) — sadece başarılı ameliyattan sonra, seyrek */
+function askReview(){try{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
+ const K='ec_review_v1',now=Date.now();let d={};try{d=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+ d.wins=(d.wins||0)+1;const gap=d.last?(now-d.last)/864e5:999;
+ const ok=d.wins>=3&&gap>=21&&(d.n||0)<3;
+ if(ok){d.last=now;d.n=(d.n||0)+1}localStorage.setItem(K,JSON.stringify(d));
+ if(ok)setTimeout(()=>{const P=capP('AppReview');P&&P.requestReview&&P.requestReview().catch(()=>{})},1400)}catch(e){}}
 function finishOp(p,res){pbAssign(p);
  const t=S.hospital.tier,notes=[],W=PHW[res.length];
  let sc=res.reduce((a,r,i)=>a+r.score*W[i],0);
@@ -1861,7 +1869,7 @@ function finishOp(p,res){pbAssign(p);
  if($('gsh'))$('gsh').onclick=()=>shareResult(p,st,sc);
  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const o=replyOpts(st)[+b.dataset.r];const r=o[2](p);save();$('rpl').innerHTML=`<div class="rc-h"><h3>Mesajlaşma</h3><span>${esc(p.name)} ile</span></div><div class="chatv"><div class="cm me"><span>${esc(o[0])}</span><small>Sen · şimdi</small></div><div class="cm them"><span>${esc(r)}</span><small>${esc(p.name.split(' ')[0])} · şimdi</small></div></div><div class="rc-eff">${svi('chk',14)} ${esc(o[1])}</div>`});
  if(hasPair&&!isBody){const cr=$('cr'),set=v=>{$('aft').style.clipPath=`inset(0 ${100-v}% 0 0)`;$('cbar').style.left=v+'%'};cr.oninput=()=>set(cr.value);set(50)}
- $('nx').onclick=patientDone}
+ $('nx').onclick=()=>{patientDone();if(st>=4&&!comp)askReview()}}
 
 
 function replyOpts(st){

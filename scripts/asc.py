@@ -488,8 +488,8 @@ WHATS_NEW_ALL = {
               'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'},
     '1.1.0': {'tr': 'YENİ: Premium Mağaza!\n• Elit Cerrah Kulübü: reklamsız oyun, her ameliyattan %25 fazla kazanç, günlük kriz kalkanı, altın çerçeve ve VIP görünümler.\n• Premium Pasaport: 10 ülkede yeni şehirler, istediğin şehirde klinik aç, +100.000 takipçi ve mavi tik.\n• Reklamsız Paket ve oyun parası paketleri.\n• Gün sonunda reklam izleyerek kazancını 2 katına çıkarabilirsin.',
               'en-US': 'NEW: Premium Store!\n• Elite Surgeon Club: no ads, +25% earnings per surgery, daily crisis shield, gold frame and VIP looks.\n• Premium Passport: new cities in 10 countries, open a clinic anywhere, +100,000 followers and a blue tick.\n• No Ads Pack and coin packs.\n• Watch an ad at the end of the day to double your earnings.'},
-    '1.1.1': {'tr': 'Performans ve kararlılık iyileştirmeleri. Premium Mağaza ve reklam deneyiminde küçük düzeltmeler.',
-              'en-US': 'Performance and stability improvements. Minor fixes to the Premium Store and ads experience.'},
+    '1.1.1': {'tr': '• Hasta muayenesinde fiyat seçerken ekranın yukarı zıplaması düzeltildi.\n• Haftalık sezon penceresindeki görsel artık tam görünüyor.\n• Oyunu App Store üzerinden puanlayabilirsin.\n• Performans ve kararlılık iyileştirmeleri.',
+              'en-US': '• Fixed the screen jumping to the top when choosing a price during patient consultation.\n• The weekly season image now displays in full.\n• You can now rate the game via the App Store.\n• Performance and stability improvements.'},
 }
 WHATS_NEW = WHATS_NEW_ALL.get(VERSION, WHATS_NEW_ALL['1.0.1'])
 TERMS_LINE = {'tr': '\n\nKullanım Koşulları (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nGizlilik Politikası: ' + PRIVACY_URL,
