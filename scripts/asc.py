@@ -488,6 +488,8 @@ WHATS_NEW_ALL = {
               'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'},
     '1.1.0': {'tr': 'YENİ: Premium Mağaza!\n• Elit Cerrah Kulübü: reklamsız oyun, her ameliyattan %25 fazla kazanç, günlük kriz kalkanı, altın çerçeve ve VIP görünümler.\n• Premium Pasaport: 10 ülkede yeni şehirler, istediğin şehirde klinik aç, +100.000 takipçi ve mavi tik.\n• Reklamsız Paket ve oyun parası paketleri.\n• Gün sonunda reklam izleyerek kazancını 2 katına çıkarabilirsin.',
               'en-US': 'NEW: Premium Store!\n• Elite Surgeon Club: no ads, +25% earnings per surgery, daily crisis shield, gold frame and VIP looks.\n• Premium Passport: new cities in 10 countries, open a clinic anywhere, +100,000 followers and a blue tick.\n• No Ads Pack and coin packs.\n• Watch an ad at the end of the day to double your earnings.'},
+    '1.1.1': {'tr': 'Performans ve kararlılık iyileştirmeleri. Premium Mağaza ve reklam deneyiminde küçük düzeltmeler.',
+              'en-US': 'Performance and stability improvements. Minor fixes to the Premium Store and ads experience.'},
 }
 WHATS_NEW = WHATS_NEW_ALL.get(VERSION, WHATS_NEW_ALL['1.0.1'])
 TERMS_LINE = {'tr': '\n\nKullanım Koşulları (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nGizlilik Politikası: ' + PRIVACY_URL,
@@ -506,6 +508,10 @@ def yenilikler(vid):
 
 def gonder():
     aid = app_id(); b = build(aid); v = version(aid)
+    try:
+        kategori()
+    except SystemExit:
+        log('Kategori ayarlanamadı')
     if VERSION != '1.0.0':
         yenilikler(v['id'])
         call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {'type': 'appStoreVersions', 'id': v['id'], 'attributes': {'releaseType': 'AFTER_APPROVAL'}}}, soft=True)
