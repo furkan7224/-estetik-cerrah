@@ -473,6 +473,8 @@ def build(aid):
     for _ in range(120):
         r = call('GET', f'/v1/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=5')['data']
         ok = [b for b in r if b['attributes']['processingState'] == 'VALID']
+        if r and r[0]['attributes']['processingState'] != 'VALID':
+            ok = []  # en yeni yapı hâlâ işleniyor: onu bekle
         if ok:
             b = ok[0]
             if b['attributes'].get('usesNonExemptEncryption') is None:
