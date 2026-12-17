@@ -2,7 +2,7 @@ name: Android → AAB (Play kapalı test)
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -20,28 +20,23 @@ jobs:
         run: npm ci
       - name: Capacitor senkron
         run: npx cap sync android
-      - name: İmza anahtarı
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-        run: |
-          if [ -z "$KS_B64" ]; then echo "::error::ANDROID_KEYSTORE_B64 secret'ı eksik"; exit 1; fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: AAB derle
         working-directory: android
         env:
-          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease
           ls -la app/build/outputs/bundle/release/
-      - name: İmza kontrolü
+      - name: İmzasız AAB'yi android-aab dalına koy
         run: |
-          jarsigner -verify app.aab >/dev/null 2>&1 || true
-          keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab | head -8
-      - uses: actions/upload-artifact@v4
-        with:
-          name: estetik-cerrah-android-${{ github.run_number }}
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          retention-days: 14
+          mkdir -p /tmp/out && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/out/estetik-cerrah-${{ github.run_number }}-unsigned.aab
+          git config user.name "aab-bot"; git config user.email "aab-bot@users.noreply.github.com"
+          git fetch origin android-aab || true
+          git switch --orphan android-aab-new
+          git rm -rf -q . || true
+          cp /tmp/out/*.aab .
+          echo "${{ github.run_number }}" > SURUM.txt
+          git add *.aab SURUM.txt
+          git commit -q -m "AAB ${{ github.run_number }} (imzasız) [skip ci]"
+          git push -f origin HEAD:android-aab
