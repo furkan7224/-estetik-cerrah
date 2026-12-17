@@ -4,6 +4,7 @@
   "private": true,
   "dependencies": {
     "@capacitor-community/admob": "8.5.1",
+    "@capacitor/android": "^8.6.0",
     "@capacitor/core": "8.6.0",
     "@capacitor/ios": "8.6.0",
     "@capawesome/capacitor-app-review": "^8.1.0",

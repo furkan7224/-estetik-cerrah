@@ -561,6 +561,7 @@ const vTick=()=>passOn()||eliteOn();
 function entApply(){if(!S)return;let ch=false;if(passOn()&&!S.passGift){gramInit().followers+=100000;S.passGift=1;ch=true}if(ENT.pend){S.money+=ENT.pend;ENT.pend=0;entSave();ch=true}if(ch)save()}
 window.__ent=()=>ENT;
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const ANDROID=NATIVE&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'; /* Android beta: satın alma ve reklam henüz kapalı */
 const capP=n=>{try{const C=window.Capacitor;return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))||null}catch(e){return null}};
 const PIDB='com.gulergamestudios.estetikcerrah.';
 const PRODS={elite:{id:PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+'pasaport',t:'inapp',pr:'₺299,99'},noads:{id:PIDB+'reklamsiz',t:'inapp',pr:'₺99,99'},c1:{id:PIDB+'para_1m',t:'inapp',pr:'₺99,99',cons:1},c2:{id:PIDB+'para_2m',t:'inapp',pr:'₺149,99',cons:1}};
@@ -571,7 +572,7 @@ const IAP={np:null,sp:{},
   if(A.noads)ENT.noads=true;if(A.pass)ENT.pass=true;
   if(A.elite){ENT.elite=true;ENT.eliteExp=A.elite.expirationDate?Date.parse(A.elite.expirationDate):0}else{ENT.elite=false;ENT.eliteExp=0}
   entSave();entApply()},
- async init(){if(!NATIVE)return;const P=capP('Purchases');if(!P)return;
+ async init(){if(!NATIVE||ANDROID)return;const P=capP('Purchases');if(!P)return;
   try{await P.configure({apiKey:RC_KEY})}catch(e){return}this.np=P;
   const load=async(ids,type)=>{try{const r=await P.getProducts({productIdentifiers:ids,type});(r.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k){this.sp[k]=x;PRODS[k].ok=1;if(x.priceString)PRODS[k].pr=x.priceString}})}catch(e){}};
   await load(Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),'NON_SUBSCRIPTION');
@@ -600,7 +601,7 @@ const IAP={np:null,sp:{},
 /* AdMob · Estetik Cerrah Simülatörü (iOS) · ca-app-pub-4370898434583301~7943476028 */
 const ADU={inter:'ca-app-pub-4370898434583301/3110610880',reward:'ca-app-pub-4370898434583301/9511708561',test:false};
 const ADS={am:null,last:0,n:0,ready:false,
- async init(){if(!NATIVE)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
+ async init(){if(!NATIVE||ANDROID)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
   try{const st=await AM.trackingAuthorizationStatus();if(st&&st.status==='notDetermined')await AM.requestTrackingAuthorization()}catch(e){}
   try{const ci=await AM.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AM.showConsentForm()}catch(e){}
   try{await AM.initialize({initializeForTesting:ADU.test})}catch(e){}
