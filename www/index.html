@@ -608,7 +608,7 @@ const ADS={am:null,last:0,n:0,ready:false,
   this.prep()},
  async prep(){if(!this.am||noAds())return;try{await this.am.prepareInterstitial({adId:ADU.inter,isTesting:ADU.test});this.ready=true}catch(e){this.ready=false}},
  async inter(){if(!this.am||noAds()||!S||S.day<3)return;this.n++;if(this.n%2)return;if(Date.now()-this.last<180000)return;
-  if(!this.ready){this.prep();return}try{this.ready=false;await this.am.showInterstitial();this.last=Date.now()}catch(e){}this.prep()},
+  if(!this.ready){this.prep();return}try{this.ready=false;await Promise.race([this.am.showInterstitial(),new Promise(r=>setTimeout(r,45000))]);this.last=Date.now()}catch(e){}this.prep()},
  canReward(){return !!this.am||!!window.__FAKEAD},
  async reward(){if(!this.am)return !!window.__FAKEAD;try{await this.am.prepareRewardVideoAd({adId:ADU.reward,isTesting:ADU.test});const r=await this.am.showRewardVideoAd();this.last=Date.now();return !!r}catch(e){toast('Reklam şu an yüklenemedi, biraz sonra tekrar dene');return false}}};
 setTimeout(()=>{IAP.init();ADS.init()},800);window.__iap={IAP,PRODS,ADS};
@@ -1047,6 +1047,8 @@ function docAvatar(d,cls=''){const D=DOCS.find(x=>x.id===d.look)||DOCS[0],s=docS
 function newState(name,cid,city,doc){return{name,country:cid,city,doc,hospital:hospitalFor(cid,city,1),money:15000,rep:0,day:1,pIdx:0,extraToday:0,extraNext:0,stars:[],equip:{},cheap:false,cheapUsed:0,offers:[],ev:{kur:0,rakip:0,zor:0},lastReview:null,totalOps:0,dayLog:{money:0,rep:0,n:0},hospitals:1}}
 const defDoc=()=>({g:'f',look:'f1',scrub:'teal',trait:'dogal',hairC:'orig',skinT:'orig',beard:'none',glasses:'none',hs:'orig'});
 const save=()=>ls.set(KEY,S);
+function netCheck(){clearTimeout(netCheck.t);netCheck.t=setTimeout(()=>{try{if(!S||!S.hospital||document.getElementById('store'))return;const ok=[...document.querySelectorAll('#app button,#modal button,#nav button')].some(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&!b.disabled});if(!ok){modalEl.innerHTML='';screenHub()}}catch(_){}},900)}
+window.addEventListener('error',netCheck);window.addEventListener('unhandledrejection',netCheck);
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),2200)}
 function modal({title,body='',top='',buttons=[{label:'Tamam',val:true}],onOpen}){
  return new Promise(res=>{modalEl.innerHTML=`<div class="mbg"><div class="mbox" role="dialog" aria-modal="true"><div class="ribbon gold">${title}</div>${top}<div class="mbody">${body}</div><div class="mbtns">${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${b.label}</button>`).join('')}</div></div></div>`;
@@ -1160,7 +1162,9 @@ function screenCreate(edit){
 
 /* ============ HASTANE (ANA) ============ */
 function dailyInfo(){const D=S.daily||{day:0,streak:0};const can=D.day!==S.day;const streak=can?(D.day===S.day-1?D.streak:0):D.streak;const amt=Math.round(1500*TIERS[S.hospital.tier].pay*(1+Math.min(streak,6)*.25)/100)*100;return{can,streak,amt}}
-function screenHub(){entApply();
+function hubRepair(){try{S.week=null;S.queue=null;if(!Array.isArray(S.offers))S.offers=[];S.offers=S.offers.filter(o=>o&&o.h&&TIERS[o.h.tier]&&CBY[o.h.country]);if(!S.ev)S.ev={kur:0,rakip:0,zor:0};if(!S.dayLog)S.dayLog={money:0,rep:0,n:0};if(!Array.isArray(S.stars))S.stars=[];if(!S.hospital||!TIERS[S.hospital.tier])S.hospital=hospitalFor(S.country,S.city,1);save()}catch(e){}}
+function screenHub(){try{screenHub0()}catch(e){console.error(e);hubRepair();try{screenHub0()}catch(e2){console.error(e2);try{modalEl.innerHTML='';show(`<div class="glass" style="margin-top:60px;text-align:center"><h2>Küçük bir aksaklık oldu</h2><p class="mut">Kariyerin kayıtlı, hiçbir şey kaybolmadı.</p><button class="btn block" id="rtry">Devam et</button></div>`);$('rtry').onclick=()=>{S.rival=null;hubRepair();screenHub()}}catch(_){}}}}
+function screenHub0(){entApply();
  const h=S.hospital,t=h.tier,per=3+S.extraToday,nr=t<6?TIERS[t+1].req:null,prev=TIERS[t].req;
  const pct=nr?clamp((S.rep-prev)/(nr-prev)*100,0,100):100;setBg(t);
  const ev=[];if(S.ev.kur)ev.push('<span class="chip bad">Kur yüksek</span>');if(S.ev.rakip)ev.push('<span class="chip bad">Rakip kampanya</span>');if(S.ev.zor)ev.push('<span class="chip bad">Su kesintisi</span>');if(S.cheap)ev.push('<span class="chip gold">Muadil malzeme</span>');if(S.extraToday)ev.push(`<span class="chip ok">Viral: +${S.extraToday} hasta</span>`);
@@ -1760,14 +1764,14 @@ Object.assign(MG,{
  boy(p){let L=0,Rr=0,cuts=[],stage=0;const T=p.shown,ideal=BOYG.ideal;
   return{label:MAINLBL.boy,hint:'1) Röntgende iki uyluk kemiğinin ortasında parlayan kesi noktalarına dokun. 2) Sol ve sağ bacak kaydırıcılarıyla boyu yeşil kesikli hedefe getir; iki bacak eşit olmalı.',
   mount(st,ctl){st.innerHTML='<div id="bs" style="position:absolute;inset:0"></div>';
-   const draw=()=>{$('bs').innerHTML=boySVG({L,R:Rr},T,stage>0);const ov=$('bov');if(!ov)return;
+   const draw=()=>{const bsE=$('bs');if(!bsE)return;bsE.innerHTML=boySVG({L,R:Rr},T,stage>0);const ov=$('bov');if(!ov)return;
     if(stage===0)ov.innerHTML=[-1,1].map((sx,i)=>cuts[i]!=null?`<path d="M${100+sx*20-6},${cuts[i]} h12" stroke="#ff2f5d" stroke-width="1.6"/>`:`<circle cx="${100+sx*20}" cy="${ideal}" r="6" fill="none" stroke="#ffd56b" stroke-width="1.2" class="pulse"/><circle cx="${100+sx*20}" cy="${ideal}" r="1.6" fill="#ffd56b"/>`).join('');else ov.innerHTML=''};
-   const toSliders=()=>{stage=1;ctl.innerHTML=slider('L','Sol bacak uzatma',L,'manyetik çivi · 0-10 cm')+slider('R','Sağ bacak uzatma',Rr,'manyetik çivi · 0-10 cm');
+   const toSliders=()=>{if(!document.body.contains(ctl))return;stage=1;ctl.innerHTML=slider('L','Sol bacak uzatma',L,'manyetik çivi · 0-10 cm')+slider('R','Sağ bacak uzatma',Rr,'manyetik çivi · 0-10 cm');
     ctl.querySelectorAll('input').forEach(i=>i.oninput=()=>{if(i.dataset.k==='L')L=i.value/100;else Rr=i.value/100;draw()});draw()};
    ctl.innerHTML='<div class="round" id="bc">Kesi 0 / 2 · uyluk kemiklerine dokun</div>';
    st.onpointerdown=e=>{if(stage)return;const svg=st.querySelector('svg');if(!svg)return;const[x,y]=svgPt(svg,e);const i=x<100?0:1;if(cuts[i]!=null)return;const cx=100+(i?1:-1)*20;if(Math.abs(x-cx)>14)return toast('Uyluk kemiğinin üzerine dokun');
     cuts[i]=y;const err=Math.abs(y-ideal);flash(err<5?'Kusursuz kesi':err<12?'İyi kesi':'Kesi yeri riskli',err<5?'#5fe0a6':err<12?'#f0c46c':'#ff7070');draw();
-    const n=cuts.filter(c=>c!=null).length;$('bc').textContent=`Kesi ${n} / 2`;if(n===2)setTimeout(toSliders,600)};
+    const n=cuts.filter(c=>c!=null).length;if($('bc'))$('bc').textContent=`Kesi ${n} / 2`;if(n===2)setTimeout(toSliders,600)};
    draw()},
   result(){const cs=cuts.map(c=>c==null?0:clamp(100-Math.abs(c-ideal)*5,0,100));while(cs.length<2)cs.push(0);const cutSc=(cs[0]+cs[1])/2;
    const tgt=Math.min(T,1);const ln=clamp(100-(Math.abs(L-tgt)+Math.abs(Rr-tgt))*110-Math.abs(L-Rr)*160,0,100);p.bodyAfter={L,R:Rr};return cutSc*.3+ln*.7}}},
@@ -2204,7 +2208,8 @@ function screenClinic(){const C=S.clinic;if(!C)return screenCareer();const L=CLV
 window.__fx=()=>({openClinic,endDay,weekEnd,specialEvent,dayEvent,pbImage});
 /* ============ GÜN AKIŞI ============ */
 function patientDone(){S.pIdx++;save();if(S.pIdx>=3+S.extraToday)endDay();else screenHub()}
-async function endDay(){
+async function endDay(){try{await endDay0()}catch(e){console.error(e);try{modalEl.innerHTML='';save()}catch(_){}screenHub()}}
+async function endDay0(){
  const L=S.dayLog,CR=clinicDay();
  const dv=await modal({title:`Gün ${S.day} bitti`,body:`<div style="display:grid;gap:8px"><div class="line"><span>Ameliyat</span><span>${L.n}${L.cl?` <small class="mut">(${L.cl} klinik hastası)</small>`:''}</span></div><div class="line"><span>Kazanç</span><span class="${L.money>=0?'pos':'neg'}">${fmt(L.money)}</span></div><div class="line"><span>İtibar değişimi</span><span class="${L.rep>=0?'pos':'neg'}">${L.rep>=0?'+':''}${L.rep}</span></div><div class="line"><span>Genel puan</span><span>${starStr(Math.round(avgStars()))}</span></div>${CR?`<div class="line"><span>${esc(S.clinic.name)}</span><span class="${CR.net>=0?'pos':'neg'}">${CR.closed?'Kapalı · ':CR.n+' hasta · '}${CR.net>=0?'+':''}${fmt(CR.net)}</span></div>`:''}<div class="line"><span>Şehir ligi</span><span>${myRank()}. sıra · ${weekInit().pts} puan</span></div></div>`,buttons:ADS.canReward()&&L.money>0?[{label:'Eve git',cls:'ghost',val:1},{label:'▶ Reklam izle · 2x kazanç',cls:'gold',val:2}]:[{label:'Eve git',val:1}]});
  if(dv===2){const ok=await ADS.reward();if(ok){S.money+=L.money;save();celebrate('Kazanç 2 katına çıktı · +'+fmt(L.money))}}else await ADS.inter();
