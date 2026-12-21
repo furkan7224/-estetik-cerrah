@@ -12,6 +12,7 @@ dependencies {
     implementation project(':capacitor-community-admob')
     implementation project(':capawesome-capacitor-app-review')
     implementation project(':revenuecat-purchases-capacitor')
+    implementation project(':capacitor-meta-events')
 
 }
 

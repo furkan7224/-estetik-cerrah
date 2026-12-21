@@ -10,3 +10,6 @@ project(':capawesome-capacitor-app-review').projectDir = new File('../node_modul
 
 include ':revenuecat-purchases-capacitor'
 project(':revenuecat-purchases-capacitor').projectDir = new File('../node_modules/@revenuecat/purchases-capacitor/android')
+
+include ':capacitor-meta-events'
+project(':capacitor-meta-events').projectDir = new File('../plugins/meta-events/android')

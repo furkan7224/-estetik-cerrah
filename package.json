@@ -8,7 +8,8 @@
     "@capacitor/core": "8.6.0",
     "@capacitor/ios": "8.6.0",
     "@capawesome/capacitor-app-review": "^8.1.0",
-    "@revenuecat/purchases-capacitor": "15.2.0"
+    "@revenuecat/purchases-capacitor": "15.2.0",
+    "capacitor-meta-events": "file:plugins/meta-events"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",

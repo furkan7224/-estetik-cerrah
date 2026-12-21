@@ -8,7 +8,7 @@ import jwt, requests
 
 BUNDLE = 'com.gulergamestudios.estetikcerrah'
 VERSION = os.environ.get('VERSION', '1.0.0')
-PRIVACY_URL = os.environ.get('PRIVACY_URL', 'https://claude.ai/artifact/77waLWQx9ske4yFPcWSATm')
+PRIVACY_URL = os.environ.get('PRIVACY_URL', 'https://gulerstudio.dev/estetik-cerrah/gizlilik.html')
 SUPPORT_URL = os.environ.get('SUPPORT_URL', PRIVACY_URL)
 MARKETING_URL = os.environ.get('MARKETING_URL', 'https://furkan7224.github.io')
 BASE = 'https://api.appstoreconnect.apple.com'
@@ -491,6 +491,8 @@ def build(aid):
 
 
 WHATS_NEW_ALL = {
+    '1.1.3': {'tr': '• Oyun deneyimini iyileştirmek için küçük düzenlemeler.\n• Performans ve kararlılık iyileştirmeleri.',
+              'en-US': '• Small tweaks to improve the game experience.\n• Performance and stability improvements.'},
     '1.0.1': {'tr': 'Glowgram paylaşım ekranında açıklama seçerken oluşan ekran titremesi giderildi. Performans ve kararlılık iyileştirmeleri.',
               'en-US': 'Fixed a screen flicker when choosing a caption on the Glowgram share screen. Performance and stability improvements.'},
     '1.1.0': {'tr': 'YENİ: Premium Mağaza!\n• Elit Cerrah Kulübü: reklamsız oyun, her ameliyattan %25 fazla kazanç, günlük kriz kalkanı, altın çerçeve ve VIP görünümler.\n• Premium Pasaport: 10 ülkede yeni şehirler, istediğin şehirde klinik aç, +100.000 takipçi ve mavi tik.\n• Reklamsız Paket ve oyun parası paketleri.\n• Gün sonunda reklam izleyerek kazancını 2 katına çıkarabilirsin.',
@@ -521,6 +523,10 @@ def gonder():
         kategori()
     except SystemExit:
         log('Kategori ayarlanamadı')
+    try:
+        gizlilik_url(aid)
+    except SystemExit:
+        log('Gizlilik adresi güncellenemedi')
     if VERSION != '1.0.0':
         yenilikler(v['id'])
         call('PATCH', f"/v1/appStoreVersions/{v['id']}", {'data': {'type': 'appStoreVersions', 'id': v['id'], 'attributes': {'releaseType': 'AFTER_APPROVAL'}}}, soft=True)
@@ -636,6 +642,14 @@ def yapi():
     log('Sürüme bağlanan yapı:', b['attributes']['version'])
     durum()
 
+
+def gizlilik_url(aid):
+    for inf in call('GET', f'/v1/apps/{aid}/appInfos')['data']:
+        if (inf['attributes'].get('appStoreState') or inf['attributes'].get('state')) == 'READY_FOR_SALE':
+            continue
+        for l in call('GET', f"/v1/appInfos/{inf['id']}/appInfoLocalizations")['data']:
+            r = call('PATCH', f"/v1/appInfoLocalizations/{l['id']}", {'data': {'type': 'appInfoLocalizations', 'id': l['id'], 'attributes': {'privacyPolicyUrl': PRIVACY_URL}}}, soft=True)
+            log('GIZLILIK', l['attributes']['locale'], 'TAMAM' if r is not None else 'KİLİTLİ')
 
 def kategori():
     aid = app_id(); infos = call('GET', f'/v1/apps/{aid}/appInfos')['data']

@@ -4,4 +4,6 @@
     <string name="title_activity_main">Estetik Cerrah</string>
     <string name="package_name">com.gulergamestudios.estetikcerrah</string>
     <string name="custom_url_scheme">com.gulergamestudios.estetikcerrah</string>
+    <string name="facebook_app_id">1879812466492780</string>
+    <string name="facebook_client_token">66b4d715b7101ab32d90e6c0cf419ad0</string>
 </resources>
