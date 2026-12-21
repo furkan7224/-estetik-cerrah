@@ -241,37 +241,47 @@ def kurulum():
         log('Satış ülkeleri:', len(terr))
 
     def screenshots():
-        if not SHOTS:
-            raise Exception('Ekran görüntüsü yok')
-        locs = call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']
-        for l in locs:
-            sets = call('GET', f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")['data']
-            st = [x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67']
-            if st:
-                sid = st[0]['id']
-                for old in call('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots')['data']:
-                    call('DELETE', f"/v1/appScreenshots/{old['id']}")
-            else:
-                sid = call('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'},
-                           'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id']}}}}})['data']['id']
-            for path in SHOTS:
-                data = open(path, 'rb').read()
-                r = call('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(data)},
-                         'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})['data']
-                for op in r['attributes']['uploadOperations']:
-                    q = requests.request(op['method'], op['url'], data=data[op['offset']:op['offset'] + op['length']],
-                                         headers={h['name']: h['value'] for h in op['requestHeaders']})
-                    if q.status_code >= 300:
-                        raise Exception(f'Yükleme hatası {q.status_code}')
-                call('PATCH', f"/v1/appScreenshots/{r['id']}", {'data': {'type': 'appScreenshots', 'id': r['id'],
-                     'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
-            log('Ekran görüntüleri yüklendi:', l['attributes']['locale'], len(SHOTS))
+        upload_shots(vid)
 
     for n, f in [('Telif ve içerik hakları', app_attrs), ('Kategori: Oyun > Rol Yapma + Simülasyon', categories), ('Ad, alt başlık, gizlilik URL', info_locs),
                  ('Açıklama, anahtar kelimeler', ver_locs), ('Telif satırı', copyright_), ('Yaş derecelendirmesi', age),
                  ('İnceleme iletişim bilgisi', review), ('Fiyat: Ücretsiz', price), ('Satış ülkeleri', availability), ('Ekran görüntüleri', screenshots)]:
         step(n, f)
     log('Kurulum bitti. "Uygulama Gizliliği" bölümünü App Store Connect\'te elle doldur: "Veri toplamıyoruz".')
+
+
+def upload_shots(vid):
+    if not SHOTS:
+        raise Exception('Ekran görüntüsü yok')
+    locs = call('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']
+    for l in locs:
+        sets = call('GET', f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")['data']
+        st = [x for x in sets if x['attributes']['screenshotDisplayType'] == 'APP_IPHONE_67']
+        if st:
+            sid = st[0]['id']
+            for old in call('GET', f'/v1/appScreenshotSets/{sid}/appScreenshots')['data']:
+                call('DELETE', f"/v1/appScreenshots/{old['id']}")
+        else:
+            sid = call('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'},
+                       'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id']}}}}})['data']['id']
+        for path in SHOTS:
+            data = open(path, 'rb').read()
+            r = call('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(data)},
+                     'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})['data']
+            for op in r['attributes']['uploadOperations']:
+                q = requests.request(op['method'], op['url'], data=data[op['offset']:op['offset'] + op['length']],
+                                     headers={h['name']: h['value'] for h in op['requestHeaders']})
+                if q.status_code >= 300:
+                    raise Exception(f'Yükleme hatası {q.status_code}')
+            call('PATCH', f"/v1/appScreenshots/{r['id']}", {'data': {'type': 'appScreenshots', 'id': r['id'],
+                 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(data).hexdigest()}}})
+        log('Ekran görüntüleri yüklendi:', l['attributes']['locale'], len(SHOTS))
+
+
+
+def ekranlar():
+    aid = app_id(); v = version(aid); log('Sürüm', VERSION, v['attributes']['appStoreState'])
+    upload_shots(v['id'])
 
 
 # ================= UYGULAMA İÇİ SATIN ALMALAR =================
@@ -694,4 +704,4 @@ def yas():
                 print('HATA', r.text[:800]); break
 
 
-{'kategori': kategori, 'abonelik_kontrol': abonelik_kontrol, 'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla}[MODE]()
+{'kategori': kategori, 'abonelik_kontrol': abonelik_kontrol, 'urunler': urunler, 'urun_durum': urun_durum, 'yas': yas, 'yapi': yapi, 'testflight': testflight, 'notlar': notlar, 'durum': durum, 'kurulum': kurulum, 'gonder': gonder, 'geri_cek': geri_cek, 'yayinla': yayinla, 'ekranlar': ekranlar}[MODE]()
