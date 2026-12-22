@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="i18n.js"></script>
 <title>Estetik Cerrah Simülatörü</title>
 <meta name="claude:search" content="Premium görünümlü bir estetik cerrah kariyer simülasyonu oyunu. Oyuncu kendi doktorunu tasarlar, bir ilde harabe bir poliklinikte başlar ve hastaların isteklerine göre burun estetiği, dudak dolgusu, botoks, saç ekimi, kepçe kulak ve göz kapağı ameliyatlarını anestezi, şekillendirme ve dikiş aşamalarıyla yapar. Başarılı oldukça daha lüks hastanelerden teklif alır. Galeri ve müteahhit simülatörlerine benzeyen mobil bir kariyer oyunu.">
 
@@ -639,7 +640,7 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
    <div class="sp-coin best ${focus==='coins'?'focus':''}"><span class="sp-rb">EN AVANTAJLI</span><div class="ci">💎</div><b>2.000.000</b><span>oyun parası</span>${IAP.np&&!PRODS.c2.ok?'<button class="buy own" disabled>Yakında</button>':`<button class="buy" data-buy="c2">${PRODS.c2.pr}</button>`}</div></div>
   ${!S?'<p class="fine" style="text-align:center">Oyun parası, kariyerine devam ettiğinde hesabına eklenir.</p>':''}
   <div class="st-foot"><button id="strs">Satın alımları geri yükle</button><div class="lk"><a href="${TERMS_URL}" target="_blank" rel="noopener">Kullanım Koşulları</a> · <a href="${PRIV_URL}" target="_blank" rel="noopener">Gizlilik Politikası</a></div></div></div>`;
-  $('stx').onclick=close;$('strs').onclick=async()=>{await IAP.restore();draw()};if($('stmg'))$('stmg').onclick=()=>IAP.manage();
+  if(!$('stx'))return;$('stx').onclick=close;$('strs').onclick=async()=>{await IAP.restore();draw()};if($('stmg'))$('stmg').onclick=()=>IAP.manage();
   el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const k=b.dataset.buy;b.disabled=true;const ok=await IAP.buy(k);b.disabled=false;
    if(ok){celebrate({elite:'Elit Cerrah Kulübü\'ne hoş geldin!',pass:'Pasaportun hazır! Dünya seni bekliyor',noads:'Reklamlar kalktı · +300.000',c1:'+1.000.000 oyun parası',c2:'+2.000.000 oyun parası'}[k]);if(k!=='c1'&&k!=='c2')ADS.ready=false}draw()})};
  draw();const f=focus&&(el.querySelector('#sp-'+focus)||el.querySelector('.sp-coin.focus'));if(f)setTimeout(()=>f.scrollIntoView({block:'center',behavior:'smooth'}),60)});return storeOpen}
@@ -1091,7 +1092,7 @@ async function themeModal(){const v=await modal({title:'Tema seç',body:`<div cl
 const UIMODES=[{id:'dergi',n:'Klinik Dergi',d:'Koyu cerrahi petrol, cam kartlar, nane yeşili ve altın detaylar'},{id:'oyun',n:'3D Oyun',d:'Parlak mavi, kalın altın çerçeveler, kabarık 3D butonlar'}];
 let UIMODE=(()=>{try{return localStorage.getItem('estetik_ui')||'dergi'}catch(_){return 'dergi'}})();
 function applyUI(id){UIMODE=id;try{localStorage.setItem('estetik_ui',id)}catch(_){}document.body.setAttribute('data-ui',id)}
-async function uiModal(){await modal({title:'Arayüz modu',body:`<div class="uigrid">${UIMODES.map(m=>`<button class="uib ${UIMODE===m.id?'sel':''}" data-ui="${m.id}"><span class="uiprev uiprev-${m.id}"><i></i><i></i><i></i></span><b>${m.n}</b><small>${m.d}</small></button>`).join('')}</div>`,buttons:[{label:'Tamam',val:0}],
+async function uiModal(){await modal({title:'Arayüz modu',body:`<div class="uigrid">${UIMODES.map(m=>`<button class="uib ${UIMODE===m.id?'sel':''}" data-ui="${m.id}"><span class="uiprev uiprev-${m.id}"><i></i><i></i><i></i></span><b>${m.n}</b><small>${m.d}</small></button>`).join('')}</div><div class="langrow" style="margin-top:14px"><b style="display:block;margin-bottom:8px">Dil · Language</b><div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1;min-height:44px" lang="tr" onclick="ecSetLang('tr')">${window.EC_LANG==='tr'?'✓ ':''}Türkçe</button><button class="btn ghost" style="flex:1;min-height:44px" lang="en" onclick="ecSetLang('en')">${window.EC_LANG==='en'?'✓ ':''}English</button></div></div>`,buttons:[{label:'Tamam',val:0}],
  onOpen:box=>box.querySelectorAll('button[data-ui]').forEach(b=>b.onclick=()=>{applyUI(b.dataset.ui);box.querySelectorAll('.uib').forEach(x=>x.classList.toggle('sel',x===b))})})}
 function screenMenu(){
  const sv=ls.get(KEY);setBg(5);

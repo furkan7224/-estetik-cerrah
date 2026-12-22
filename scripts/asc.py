@@ -501,6 +501,8 @@ def build(aid):
 
 
 WHATS_NEW_ALL = {
+    '1.1.4': {'tr': '• YENİ: İngilizce dil desteği! Telefonun dili İngilizceyse oyun otomatik İngilizce açılır; Arayüz menüsünden dili değiştirebilirsin.\n• Mağaza ekranında küçük bir hata düzeltildi.\n• Performans ve kararlılık iyileştirmeleri.',
+              'en-US': '• NEW: The game is now fully playable in English! It switches automatically based on your device language, and you can change it any time from the Interface menu.\n• Fixed a small issue on the store screen.\n• Performance and stability improvements.'},
     '1.1.3': {'tr': '• Oyun deneyimini iyileştirmek için küçük düzenlemeler.\n• Performans ve kararlılık iyileştirmeleri.',
               'en-US': '• Small tweaks to improve the game experience.\n• Performance and stability improvements.'},
     '1.0.1': {'tr': 'Glowgram paylaşım ekranında açıklama seçerken oluşan ekran titremesi giderildi. Performans ve kararlılık iyileştirmeleri.',
