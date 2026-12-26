@@ -3247,7 +3247,11 @@ body[data-ui="oyun"] .lsell b{color:#1d8a6a}
 </style>
 <style id="native">
 #app{padding-top:calc(14px + env(safe-area-inset-top))!important}
-.mbg{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+.mbg{padding-top:calc(30px + env(safe-area-inset-top))!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+/* Uzun pencereler (ör. hafta sonu lig tablosu) küçük ekranlarda kaydırılabilsin; butonlar her zaman ulaşılabilir olsun */
+.mbg{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex!important;flex-direction:column;align-items:center}
+.mbg>*{margin-top:auto!important;margin-bottom:auto!important}
+.mbg>.mbox{flex-shrink:0;max-height:none!important}
 #toast{top:calc(14px + env(safe-area-inset-top))!important}
 button,[data-go],[onclick],.lcard,.apc,.tile2{cursor:pointer;touch-action:manipulation}
 #errbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b3122e;color:#fff;font:12px/1.4 -apple-system,sans-serif;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto}

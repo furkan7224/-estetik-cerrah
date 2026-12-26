@@ -501,6 +501,8 @@ def build(aid):
 
 
 WHATS_NEW_ALL = {
+    '1.1.6': {'tr': '• Küçük ekranlı telefonlarda hafta sonu lig tablosunun altındaki "Yeni haftaya geç" butonunun görünmemesi ve oyunun 7. günde takılması sorunu giderildi. Uzun pencereler artık kaydırılabiliyor. Kayıtlı kariyerin aynen duruyor.\n• Performans ve kararlılık iyileştirmeleri.',
+              'en-US': '• Fixed an issue on smaller phones where the "Next week" button under the weekly league table was off-screen, leaving the game stuck on day 7. Long pop-ups can now be scrolled. Your saved career is kept.\n• Performance and stability improvements.'},
     '1.1.5': {'tr': '• Telefon dili İngilizce olan bazı cihazlarda ana menüde butonların tepki vermemesi sorunu giderildi. Kayıtlı kariyerin aynen duruyor.\n• Çeviri katmanı çok daha hızlı çalışıyor.\n• Performans ve kararlılık iyileştirmeleri.',
               'en-US': '• Fixed an issue where main menu buttons could stop responding on some devices set to English. Your saved career is safe.\n• The translation layer is now much faster.\n• Performance and stability improvements.'},
     '1.1.4': {'tr': '• YENİ: İngilizce dil desteği! Telefonun dili İngilizceyse oyun otomatik İngilizce açılır; Arayüz menüsünden dili değiştirebilirsin.\n• Mağaza ekranında küçük bir hata düzeltildi.\n• Performans ve kararlılık iyileştirmeleri.',
