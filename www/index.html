@@ -562,18 +562,19 @@ const vTick=()=>passOn()||eliteOn();
 function entApply(){if(!S)return;let ch=false;if(passOn()&&!S.passGift){gramInit().followers+=100000;S.passGift=1;ch=true}if(ENT.pend){S.money+=ENT.pend;ENT.pend=0;entSave();ch=true}if(ch)save()}
 window.__ent=()=>ENT;
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-const ANDROID=NATIVE&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'; /* Android beta: satın alma ve reklam henüz kapalı */
+const ANDROID=NATIVE&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'; /* 1.1.7: Android'de Google Play satın alma + AdMob açık */
+const STORE=ANDROID?'Google Play':'App Store';
 const capP=n=>{try{const C=window.Capacitor;return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))||null}catch(e){return null}};
 const PIDB='com.gulergamestudios.estetikcerrah.';
-const PRODS={elite:{id:PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+'pasaport',t:'inapp',pr:'₺299,99'},noads:{id:PIDB+'reklamsiz',t:'inapp',pr:'₺99,99'},c1:{id:PIDB+'para_1m',t:'inapp',pr:'₺99,99',cons:1},c2:{id:PIDB+'para_2m',t:'inapp',pr:'₺149,99',cons:1}};
-const pkey=id=>Object.keys(PRODS).find(k=>PRODS[k].id===id);
-const RC_KEY='appl_zLkSOXAhvWiZmBWAINLtXdcdUtr';
+const PRODS={elite:{id:ANDROID?'elit_aylik':PIDB+'elit_aylik',t:'subs',pr:'₺149,99'},pass:{id:PIDB+'pasaport',t:'inapp',pr:'₺299,99'},noads:{id:PIDB+'reklamsiz',t:'inapp',pr:'₺99,99'},c1:{id:PIDB+'para_1m',t:'inapp',pr:'₺99,99',cons:1},c2:{id:PIDB+'para_2m',t:'inapp',pr:'₺149,99',cons:1}};
+const pkey=id=>{id=String(id||'').split(':')[0];return Object.keys(PRODS).find(k=>PRODS[k].id===id)};
+const RC_KEY=ANDROID?'goog_GlBQOEOAyMACaZyCnCVqfbJWDrX':'appl_zLkSOXAhvWiZmBWAINLtXdcdUtr';
 const IAP={np:null,sp:{},
  entFrom(ci){if(!ci||!ci.entitlements)return;const A=ci.entitlements.active||{};
   if(A.noads)ENT.noads=true;if(A.pass)ENT.pass=true;
   if(A.elite){ENT.elite=true;ENT.eliteExp=A.elite.expirationDate?Date.parse(A.elite.expirationDate):0}else{ENT.elite=false;ENT.eliteExp=0}
   entSave();entApply()},
- async init(){if(!NATIVE||ANDROID)return;const P=capP('Purchases');if(!P)return;
+ async init(){if(!NATIVE)return;const P=capP('Purchases');if(!P)return;
   try{await P.configure({apiKey:RC_KEY})}catch(e){return}this.np=P;
   const load=async(ids,type)=>{try{const r=await P.getProducts({productIdentifiers:ids,type});(r.products||[]).forEach(x=>{const k=pkey(x.identifier);if(k){this.sp[k]=x;PRODS[k].ok=1;if(x.priceString)PRODS[k].pr=x.priceString}})}catch(e){}};
   await load(Object.values(PRODS).filter(p=>p.t==='inapp').map(p=>p.id),'NON_SUBSCRIPTION');
@@ -590,19 +591,19 @@ const IAP={np:null,sp:{},
   entSave();entApply();if(S)save()},
  async buy(k){
   if(!this.np){if(window.__FAKEIAP){this.grant(k,{transactionId:'fake'+k+Date.now()});return true}
-   await modal({title:'App Store',body:'Satın almalar iPhone uygulamasında App Store üzerinden yapılır.'});return false}
+   await modal({title:STORE,body:'Satın almalar mağaza uygulamasında '+STORE+' üzerinden yapılır.'});return false}
   const prod=this.sp[k];if(!prod){toast('Ürün şu an yüklenemedi, biraz sonra tekrar dene');return false}
   try{const r=await this.np.purchaseStoreProduct({product:prod});
    const tid=r&&r.transaction&&r.transaction.transactionIdentifier;
    this.grant(k,{transactionId:tid||('rc'+k+Date.now())});if(r&&r.customerInfo)this.entFrom(r.customerInfo);return true}
   catch(e){const c=String((e&&e.code)||'');if(c!=='1'&&!(e&&e.userCancelled))toast('Satın alma tamamlanamadı');return false}},
- async restore(){if(!this.np){toast('Geri yükleme App Store sürümünde çalışır');return}
+ async restore(){if(!this.np){toast('Geri yükleme '+STORE+' sürümünde çalışır');return}
   try{const r=await this.np.restorePurchases();this.entFrom(r&&r.customerInfo);toast(passOn()||eliteOn()||ENT.noads?'Satın alımların geri yüklendi':'Geri yüklenecek satın alım bulunamadı')}catch(e){toast('Geri yükleme başarısız')}},
- manage(){try{window.open('https://apps.apple.com/account/subscriptions','_blank')}catch(e){}}};
-/* AdMob · Estetik Cerrah Simülatörü (iOS) · ca-app-pub-4370898434583301~7943476028 */
-const ADU={inter:'ca-app-pub-4370898434583301/3110610880',reward:'ca-app-pub-4370898434583301/9511708561',test:false};
+ manage(){try{window.open(ANDROID?'https://play.google.com/store/account/subscriptions?sku=elit_aylik&package=com.gulergamestudios.estetikcerrah':'https://apps.apple.com/account/subscriptions','_blank')}catch(e){}}};
+/* AdMob · iOS ~7943476028 · Android ~2046835834 */
+const ADU=ANDROID?{inter:'ca-app-pub-4370898434583301/4796288101',reward:'ca-app-pub-4370898434583301/7115329689',test:false}:{inter:'ca-app-pub-4370898434583301/3110610880',reward:'ca-app-pub-4370898434583301/9511708561',test:false};
 const ADS={am:null,last:0,n:0,ready:false,
- async init(){if(!NATIVE||ANDROID)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
+ async init(){if(!NATIVE)return;const AM=capP('AdMob');if(!AM)return;this.am=AM;
   try{const st=await AM.trackingAuthorizationStatus();if(st&&st.status==='notDetermined')await AM.requestTrackingAuthorization()}catch(e){}
   try{const ci=await AM.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AM.showConsentForm()}catch(e){}
   try{await AM.initialize({initializeForTesting:ADU.test})}catch(e){}
@@ -631,7 +632,7 @@ function openStore(focus){if(storeOpen)return storeOpen;storeOpen=new Promise(re
   <div class="sp ${focus==='elite'?'focus':''}" id="sp-elite"><span class="sp-rb">AYLIK ABONELİK</span><div class="sp-h"><div class="sp-ic">👑</div><div><b>Elit Cerrah Kulübü</b><small>Aylık abonelik</small></div><div class="sp-pr">${PRODS.elite.pr}<small>/ ay</small></div></div>
    <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('Her ameliyattan <b>%25 daha fazla kazanç</b>')}${li('Her gün 1 <b>kriz kalkanı</b>: ameliyattaki kriz kendiliğinden çözülür')}${li('<b>Altın profil çerçevesi</b> ve Glowgram <b>mavi tik</b>')}${li('<b>VIP önlük renkleri</b> (VIP Altın dahil) ve <b>özel saç renkleri</b>')}</ul>
    ${btn('elite','Abone Ol · '+PRODS.elite.pr+' / ay',eo,'✓ Aktif · Elit Cerrahsın')}${eo?'<button class="sp-mg" id="stmg">Aboneliği yönet</button>':''}
-   <p class="fine">Abonelik ${PRODS.elite.pr} karşılığında aylıktır ve iptal edilmedikçe her ay otomatik yenilenir. Ücret, satın alma onayıyla Apple hesabından alınır; dönem bitiminden en az 24 saat önce iptal edilmezse yenileme ücreti son 24 saat içinde tahsil edilir. Aboneliğini App Store hesap ayarlarından yönetebilir ve iptal edebilirsin.</p></div>
+   <p class="fine">Abonelik ${PRODS.elite.pr} karşılığında aylıktır ve iptal edilmedikçe her ay otomatik yenilenir. Ücret, satın alma onayıyla ${ANDROID?'Google Play':'Apple'} hesabından alınır; dönem bitiminden en az 24 saat önce iptal edilmezse yenileme ücreti son 24 saat içinde tahsil edilir. Aboneliğini ${STORE} hesap ayarlarından yönetebilir ve iptal edebilirsin.</p></div>
   <div class="sp ${focus==='noads'?'focus':''}" id="sp-noads"><div class="sp-h"><div class="sp-ic">🚫</div><div><b>Reklamsız Paket</b><small>Kalıcı · bir kez öde</small></div><div class="sp-pr">${PRODS.noads.pr}</div></div>
    <ul>${li('<b>Tüm reklamlar kalkar</b>')}${li('<b>300.000 oyun parası</b> hediye')}</ul>
    ${btn('noads','Reklamları Kaldır · '+PRODS.noads.pr,ENT.noads,'✓ Reklamsız oynuyorsun')}</div>

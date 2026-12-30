@@ -1,6 +1,11 @@
 name: Android → AAB (Play kapalı test)
 on:
   workflow_dispatch:
+    inputs:
+      vc:
+        description: versionCode (boşsa çalıştırma no)
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -35,7 +40,7 @@ jobs:
       - name: AAB derle
         working-directory: android
         env:
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_CODE: ${{ inputs.vc || github.run_number }}
           ANDROID_KEYSTORE_PASS: ${{ secrets.ESTETIK_UPLOAD_KEYSTORE_PASS }}
         run: |
           chmod +x gradlew

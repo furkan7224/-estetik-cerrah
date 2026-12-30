@@ -34,7 +34,7 @@
         <!-- AdMob: kapalı beta sürümünde reklam kapalı; SDK açılışta uygulama kimliği istediği için Google'ın test kimliği -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-4370898434583301~2046835834"/>
     </application>
 
     <!-- Permissions -->
